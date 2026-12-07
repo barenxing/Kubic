@@ -1,0 +1,19 @@
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+Icon\?
+
+# Thumbnails (and the files that macOS creates alongside them)
+._*
+.Spotlight-V100
+.Trashes
+.VolumeIcon.icns
+
+# ignore downloaded node modules
+node_modules/
+
+# temporary test artifacts (screenshots, etc.) — the whole tmp/ tree is ignored
+tmp/
+
