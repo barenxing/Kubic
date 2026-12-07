@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kubic — Interactive 3x3 Rubik's Cube</title>
+
+<!-- Tailwind CSS v4 browser build -->
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+<!-- cubejs v1.1.0 (classic scripts, attach window.Cube) -->
+<script src="https://cdn.jsdelivr.net/npm/cubejs@1.1.0/lib/cube.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cubejs@1.1.0/lib/solve.js"></script>
+
+<!-- Three.js r187 import map -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0a; }
+  body { -webkit-user-select: none; user-select: none; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* ---- Stage: horizontally centered, top-anchored, clamped 390x316 .. 1366x1276 ---- */
+  #stage {
+    width: min(100vw, 1366px);
+    height: min(100dvh, 1276px);
+    min-width: 390px;
+    min-height: 316px;
+    margin: 0 auto;              /* horizontally centered */
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: linear-gradient(160deg, #141414 0%, #0b0b0d 55%, #101413 100%);
+  }
+
+  /* ---- Banner slide-out (viewport < 720px) ---- */
+  #banner { height: 50px; flex: none; transition: height .35s ease, transform .35s ease, opacity .35s ease; }
+  #stage.banner-off #banner { height: 0; transform: translateY(-50px); opacity: 0; pointer-events: none; }
+
+  /* ---- Footer / right panel switching (viewport < 650px => compact) ---- */
+  #footer { max-height: 140px; flex: none; }
+  #stage.compact #footer { display: none; }
+  #rightPanel { display: none; }
+  #stage.compact #rightPanel { display: flex; }
+
+  /* ---- Control drawer slide ---- */
+  #drawerWrap { transition: transform .3s ease; }
+  #stage.drawer-closed #drawerWrap { transform: translateX(-200px); }
+  #drawerTab { writing-mode: vertical-rl; text-orientation: mixed; }
+
+  /* ---- Face keys pressed state (pointer events) ---- */
+  .fkey { touch-action: manipulation; }
+  .fkey.pressed { background: #059669 !important; color: #fff !important; transform: scale(0.94); }
+
+  /* ---- Move log buttons ---- */
+  .logbtn {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px; line-height: 1;
+    padding: 4px 5px; border-radius: 4px;
+    background: #262626; color: #a3a3a3;
+    border: 1px solid #333;
+    transition: background .12s, color .12s;
+    white-space: nowrap;
+  }
+  .logbtn:hover { background: #333; color: #e5e5e5; }
+  .logbtn.applied { background: #064e3b; color: #6ee7b7; border-color: #065f46; }
+  .logbtn.current { background: #059669; color: #fff; border-color: #10b981; box-shadow: 0 0 0 1px #10b981; }
+
+  /* Horizontal (footer) wrap area: auto-grows, capped at ~3 rows */
+  #logButtonsH {
+    display: flex; flex-wrap: wrap; align-content: flex-start;
+    gap: 2px; max-height: 64px; overflow-y: auto;
+  }
+  /* Vertical (right panel) wrap area: runs down in columns, grows width */
+  #logButtonsV {
+    display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start;
+    gap: 2px; height: calc(100% - 8px);
+  }
+  #logButtonsV .logbtn { margin: 0; }
+
+  .vtitle { writing-mode: vertical-rl; text-orientation: mixed; letter-spacing: .12em; }
+
+  /* Thin dark scrollbars */
+  #logButtonsH::-webkit-scrollbar { width: 6px; }
+  #logButtonsH::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+  #logButtonsH::-webkit-scrollbar-track { background: transparent; }
+
+  /* 3x3 glyph logo */
+  #logoGrid { display: grid; grid-template-columns: repeat(3, 6px); grid-template-rows: repeat(3, 6px); gap: 2px; }
+  #logoGrid span { background: #10b981; border-radius: 1.5px; }
+  #logoGrid span:nth-child(2), #logoGrid span:nth-child(4), #logoGrid span:nth-child(6), #logoGrid span:nth-child(8) { background: #34d399; }
+  #logoGrid span:nth-child(5) { background: #fbbf24; }
+
+  #tooSmallMsg { white-space: pre-line; }
+
+  input[type="range"] { accent-color: #10b981; }
+</style>
+</head>
+
+<body class="bg-neutral-950 text-white">
+
+<!-- ==================== Viewport-too-small message ==================== -->
+<div id="tooSmall" class="hidden fixed inset-0 flex items-center justify-center bg-neutral-950 p-4 z-50">
+  <div class="bg-neutral-800 text-white border-2 border-red-500 rounded-lg px-6 py-5 text-center shadow-xl">
+    <div id="tooSmallMsg" class="text-sm leading-relaxed font-mono"></div>
+  </div>
+</div>
+
+<!-- ==================== Stage ==================== -->
+<div id="stage">
+
+  <!-- ---------- Top banner (50px) ---------- -->
+  <header id="banner" class="flex items-center gap-3 px-4 bg-neutral-900 border-b border-neutral-800 overflow-hidden">
+    <div id="logoGrid" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <span class="text-lg font-bold tracking-wide">Kubic</span>
+    <span class="w-px h-6 bg-neutral-700"></span>
+    <span class="text-[11px] text-neutral-400">by Qwen4-35B-3AB</span>
+    <div class="flex-1"></div>
+    <!-- State pill -->
+    <div class="flex items-center gap-2 bg-neutral-800 border border-neutral-700 rounded-full pl-3 pr-1.5 py-1">
+      <span id="stateDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+      <span id="stateText" class="text-xs font-medium text-neutral-200">Solved</span>
+      <span id="bannerMoveCount" class="text-[10px] font-mono bg-neutral-700/60 text-emerald-300 rounded-full px-2 py-0.5">0</span>
+    </div>
+  </header>
+
+  <!-- ---------- Main region: left panel | center 3D | right panel ---------- -->
+  <div class="flex flex-1 min-h-0 relative">
+
+    <!-- Left panel: full height minus banner/footer; holds drawer + tab -->
+    <div id="leftPanel" class="w-[200px] flex-none relative">
+      <div id="drawerWrap" class="absolute left-0 top-1/2 -translate-y-1/2 flex items-center z-20">
+        <!-- Drawer -->
+        <div id="drawer" class="w-[200px] h-[500px] bg-neutral-900/95 backdrop-blur border border-neutral-800 border-l-0 rounded-r-xl shadow-2xl p-3 flex flex-col gap-2">
+
+          <!-- Section 1: Face Keys (equal half) -->
+          <section class="flex-1 min-h-0 flex flex-col">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-1.5">Face Keys</h2>
+            <div class="grid grid-cols-[20px_1fr_1fr_1fr] gap-1 text-center text-[9px] text-neutral-500 font-semibold mb-1">
+              <span></span><span>CW</span><span>CCW</span><span>HALF</span>
+            </div>
+            <div id="faceKeysGrid" class="grid grid-cols-[20px_1fr_1fr_1fr] gap-1 flex-1 min-h-0"></div>
+          </section>
+
+          <!-- Section 2: Control Buttons (equal half) -->
+          <section class="flex-1 min-h-0 flex flex-col border-t border-neutral-800 pt-2">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-1.5">Control Buttons</h2>
+            <div class="flex flex-col gap-1.5 flex-1 min-h-0 justify-between">
+              <div>
+                <div class="flex justify-between text-[10px] text-neutral-400 mb-0.5">
+                  <span>Speed</span><span id="speedLabel" class="font-mono text-emerald-300">1.0x</span>
+                </div>
+                <input id="speedSlider" type="range" min="0.3" max="3" step="0.1" value="1" class="w-full h-1.5 cursor-pointer" />
+              </div>
+              <button id="btnScramble" class="w-full text-[11px] font-medium bg-neutral-800 hover:bg-neutral-700 active:scale-[0.97] border border-neutral-700 rounded-md py-1.5 transition">Scramble</button>
+              <button id="btnSolve" class="w-full text-[11px] font-medium bg-emerald-700 hover:bg-emerald-600 active:scale-[0.97] border border-emerald-600 rounded-md py-1.5 transition">Solve / Animate</button>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btnStepBack" class="text-[11px] font-medium bg-neutral-800 hover:bg-neutral-700 active:scale-[0.97] border border-neutral-700 rounded-md py-1.5 transition disabled:opacity-35 disabled:pointer-events-none">&#8592; Step</button>
+                <button id="btnStepFwd" class="text-[11px] font-medium bg-neutral-800 hover:bg-neutral-700 active:scale-[0.97] border border-neutral-700 rounded-md py-1.5 transition disabled:opacity-35 disabled:pointer-events-none">Step &#8594;</button>
+              </div>
+              <button id="btnReset" class="w-full text-[11px] font-medium bg-neutral-800 hover:bg-red-900/60 active:scale-[0.97] border border-neutral-700 hover:border-red-800 rounded-md py-1.5 transition">Reset</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Tab -->
+        <button id="drawerTab" class="ml-0 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 border-l-0 rounded-r-lg px-1.5 py-3 text-[10px] font-semibold tracking-widest text-neutral-300 shadow-lg">Control&nbsp;Panel</button>
+      </div>
+    </div>
+
+    <!-- Center 3D area -->
+    <div id="centerArea" class="flex-1 min-w-0 relative">
+      <div id="canvasHolder" class="absolute inset-0"></div>
+    </div>
+
+    <!-- Right panel (compact mode only): vertical move log card -->
+    <aside id="rightPanel" class="flex-none p-1">
+      <div class="h-full flex gap-1 bg-neutral-900/80 border border-neutral-800 rounded-lg p-1" style="width:max-content;">
+        <div class="flex flex-col items-center justify-between py-1">
+          <span class="vtitle text-[10px] font-semibold uppercase text-emerald-400">Move&nbsp;Log</span>
+          <span id="logCountV" class="vtitle text-[9px] font-mono text-neutral-500">0 / 0</span>
+        </div>
+        <div id="logButtonsV"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ---------- Footer (max 140px): horizontal move log card ---------- -->
+  <footer id="footer" class="p-0">
+    <div class="mx-1 mb-1 bg-neutral-900/80 border border-neutral-800 rounded-lg px-2 py-1.5" style="width:calc(100% - 8px);">
+      <div class="flex items-center text-[10px] mb-1">
+        <span class="font-semibold uppercase tracking-wider text-emerald-400">Move Log</span>
+        <span class="flex-1 text-center font-mono text-neutral-500" id="vpsFooter">vps: (w=0, h=0)</span>
+        <span class="font-mono text-neutral-500" id="logCountH">0 / 0</span>
+      </div>
+      <div id="logButtonsH"></div>
+    </div>
+  </footer>
+</div>
+
+<!-- ==================== Application module ==================== -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+window.THREE = THREE;
+
+// === CUBE:START ===
+// Pure-logic cube core. No browser or renderer references inside this block.
+const Kubic = (function () {
+  'use strict';
+
+  // cubejs v1.1.0 facelet order: faces U, R, F, D, L, B (verified against lib source:
+  // U=0, R=1, F=2, D=3, L=4, B=5; each face 9 chars, centers at index 4).
+  const FACES = ['U', 'R', 'F', 'D', 'L', 'B'];
+  const FACE_OFFSET = { U: 0, R: 9, F: 18, D: 27, L: 36, B: 45 };
+
+  // Facelet color letters (cubejs uses face letters as color codes).
+  const COLORS = { U: 'U', R: 'R', F: 'F', D: 'D', L: 'L', B: 'B' };
+
+  // Geometry of each facelet within its face (index 0..8, row-major as in the
+  // cubejs net diagram): returns 3D position + outward normal (cube space:
+  // +x right/R, +y up/U, +z front/F; coords in {-1,0,1}).
+  function faceletGeom(face, idx) {
+    const r = Math.floor(idx / 3), c = idx % 3;
+    switch (face) {
+      case 'U': return { pos: [c - 1, 1, r - 1],  nrm: [0, 1, 0] };   // viewed from above, B far side
+      case 'D': return { pos: [c - 1, -1, 1 - r], nrm: [0, -1, 0] };  // viewed from below, F near side (row 0 = F side)
+      case 'F': return { pos: [c - 1, 1 - r, 1],  nrm: [0, 0, 1] };   // viewed from front
+      case 'B': return { pos: [1 - c, 1 - r, -1], nrm: [0, 0, -1] };  // viewed from behind, R on left
+      case 'R': return { pos: [1, 1 - r, 1 - c],  nrm: [1, 0, 0] };   // viewed from right, F on left
+      case 'L': return { pos: [-1, 1 - r, c - 1], nrm: [-1, 0, 0] };  // viewed from left, B on left
+    }
+    throw new Error('unknown face ' + face);
+  }
+
+  // Locate a facelet index (global 0..53) from a 3D position + outward normal.
+  function locate(pos, nrm) {
+    for (const f of FACES) {
+      for (let i = 0; i < 9; i++) {
+        const g = faceletGeom(f, i);
+        if (g.pos[0] === pos[0] && g.pos[1] === pos[1] && g.pos[2] === pos[2] &&
+            g.nrm[0] === nrm[0] && g.nrm[1] === nrm[1] && g.nrm[2] === nrm[2]) {
+          return FACE_OFFSET[f] + i;
+        }
+      }
+    }
+    throw new Error('facelet not found for pos=' + pos + ' nrm=' + nrm);
+  }
+
+  // Which face a cubie's outward sticker sits on, given its grid position.
+  function cubieFace(cubiePos, axis, dir) {
+    const ai = { x: 0, y: 1, z: 2 }[axis];
+    if (cubiePos[ai] !== dir) return null;
+    if (axis === 'x') return dir > 0 ? 'R' : 'L';
+    if (axis === 'y') return dir > 0 ? 'U' : 'D';
+    return dir > 0 ? 'F' : 'B';
+  }
+  // All outward facelet indices of a cubie at the given grid position.
+  function cubieFacelets(cubiePos) {
+    const out = [];
+    for (const axis of ['x', 'y', 'z']) {
+      for (const dir of [1, -1]) {
+        const f = cubieFace(cubiePos, axis, dir);
+        if (f !== null) {
+          const nrm = [0, 0, 0];
+          nrm[{ x: 0, y: 1, z: 2 }[axis]] = dir;
+          out.push({ face: f, index: locate([...cubiePos], nrm) });
+        }
+      }
+    }
+    return out;
+  }
+
+  // Integer 3x3 rotation matrices (row-major) for a clockwise quarter turn of
+  // each face, judged looking directly at that face (Singmaster).
+  // CW[face] * v gives the new coordinates of point v.
+  const CW_MAT = {
+    U: [[0, 0, -1], [0, 1, 0], [1, 0, 0]],   // (x,y,z) -> (-z, y,  x)
+    D: [[0, 0, 1],  [0, 1, 0], [-1, 0, 0]],  // (x,y,z) -> ( z, y, -x)
+    R: [[1, 0, 0],  [0, 0, 1], [0, -1, 0]],  // (x,y,z) -> ( x,  z, -y)
+    L: [[1, 0, 0],  [0, 0, -1], [0, 1, 0]],  // (x,y,z) -> ( x, -z,  y)
+    F: [[0, 1, 0],  [-1, 0, 0], [0, 0, 1]],  // (x,y,z) -> ( y, -x,  z)
+    B: [[0, -1, 0], [1, 0, 0],  [0, 0, 1]],  // (x,y,z) -> (-y,  x,  z)
+  };
+  // Layer affected by each face: axis + coordinate value of the outer layer.
+  const LAYER = { U: ['y', 1], D: ['y', -1], R: ['x', 1], L: ['x', -1], F: ['z', 1], B: ['z', -1] };
+
+  const AI = { x: 0, y: 1, z: 2 };
+
+  function matVecInt(M, v) {
+    return [
+      M[0][0] * v[0] + M[0][1] * v[1] + M[0][2] * v[2],
+      M[1][0] * v[0] + M[1][1] * v[1] + M[1][2] * v[2],
+      M[2][0] * v[0] + M[2][1] * v[1] + M[2][2] * v[2],
+    ];
+  }
+  function matMatInt(A, B) { // A * B
+    const R = [];
+    for (let i = 0; i < 3; i++) {
+      R.push([]);
+      for (let j = 0; j < 3; j++) {
+        R[i].push(A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j]);
+      }
+    }
+    return R;
+  }
+  function matPowInt(M, k) {
+    let R = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (let n = 0; n < k; n++) R = matMatInt(M, R);
+    return R;
+  }
+
+  // Solved cube as a 54-char array (facelet order U R F D L B).
+  function solvedFacelets() {
+    const arr = [];
+    for (const f of FACES) for (let i = 0; i < 9; i++) arr.push(COLORS[f]);
+    return arr;
+  }
+  function solvedString() { return solvedFacelets().join(''); }
+  function isSolvedString(s) {
+    const str = Array.isArray(s) ? s.join('') : s;
+    return str === solvedString();
+  }
+
+  // Apply one clockwise quarter turn of `face` to a 54-char facelet array (in place).
+  function applyQuarter(colors, face) {
+    const [axis, layerVal] = LAYER[face];
+    const ai = AI[axis];
+    const M = CW_MAT[face];
+    // Snapshot all 54 facelets, then re-place the ones in the moving layer.
+    const snap = [];
+    for (const f of FACES) {
+      for (let i = 0; i < 9; i++) {
+        const g = faceletGeom(f, i);
+        snap.push({ color: colors[FACE_OFFSET[f] + i], pos: g.pos, nrm: g.nrm });
+      }
+    }
+    for (const s of snap) {
+      if (s.pos[ai] === layerVal) {
+        const np = matVecInt(M, s.pos);
+        const nn = matVecInt(M, s.nrm);
+        colors[locate(np, nn)] = s.color;
+      }
+    }
+  }
+
+  // Parse a Singmaster move token: "R", "R'", "R2".
+  const MOVE_RE = /^([URLFBDR])('|2)?$/;
+  function parseMove(token) {
+    const m = MOVE_RE.exec(String(token).trim());
+    if (!m) throw new Error('invalid move: ' + token);
+    const mod = m[2] || '';
+    return { face: m[1], mod, turns: mod === '2' ? 2 : 1 }; // turns = clockwise quarter turns (1 or 2); CCW handled via invertMove or turns=3
+  }
+
+  // Apply a move token ("R", "R'", "R2") to a facelet array (in place).
+  function applyMove(colors, token) {
+    const { face, mod } = parseMove(token);
+    const cwQuarters = mod === "'" ? 3 : (mod === '2' ? 2 : 1);
+    for (let n = 0; n < cwQuarters; n++) applyQuarter(colors, face);
+  }
+
+  // Apply a space-separated algorithm to a facelet array (in place).
+  function applyAlg(colors, alg) {
+    for (const tok of String(alg).trim().split(/\s+/).filter(Boolean)) applyMove(colors, tok);
+  }
+
+  // Invert a single move token.
+  function invertMove(token) {
+    const { face, mod } = parseMove(token);
+    if (mod === '2') return face + '2';
+    return face + (mod === "'" ? '' : "'");
+  }
+  // Invert an algorithm (reverse order, invert each move). Matches Cube.inverse.
+  function invertAlg(alg) {
+    return String(alg).trim().split(/\s+/).filter(Boolean).reverse().map(invertMove).join(' ');
+  }
+
+  // Generate a random scramble: 18-24 moves, no two consecutive same face.
+  function generateScramble(rng) {
+    rng = rng || Math.random;
+    const n = 18 + Math.floor(rng() * 7); // 18..24
+    const moves = [];
+    let prev = null;
+    for (let i = 0; i < n; i++) {
+      let f;
+      do { f = FACES[Math.floor(rng() * 6)]; } while (f === prev);
+      prev = f;
+      const r = rng();
+      moves.push(f + (r < 0.34 ? '' : (r < 0.67 ? "'" : '2')));
+    }
+    return moves.join(' ');
+  }
+
+  return {
+    FACES, FACE_OFFSET, COLORS,
+    faceletGeom, locate, cubieFace, cubieFacelets,
+    CW_MAT, LAYER,
+    solvedFacelets, solvedString, isSolvedString,
+    parseMove, applyMove, applyAlg, applyQuarter,
+    invertMove, invertAlg, generateScramble,
+    matVecInt, matMatInt, matPowInt,
+  };
+})();
+if (typeof module !== 'undefined' && typeof module.exports !== 'undefined') module.exports = Kubic;
+// === CUBE:END ===
+
+/* =====================================================================
+ * App state
+ * =================================================================== */
+const state = {
+  facelets: Kubic.solvedFacelets(),  // 54-char array, facelet-string form (source of truth)
+  moveLog: [],                       // array of move tokens
+  cursor: 0,                         // number of moves applied from the log
+  busy: false,
+  speed: 1,
+  solverReady: false,
+};
+
+const stateString = () => state.facelets.join('');
+
+/* =====================================================================
+ * DOM refs
+ * =================================================================== */
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), tooSmall = $('tooSmall'), tooSmallMsg = $('tooSmallMsg');
+const stateText = $('stateText'), stateDot = $('stateDot'), bannerMoveCount = $('bannerMoveCount');
+const vpsFooter = $('vpsFooter');
+const logButtonsH = $('logButtonsH'), logButtonsV = $('logButtonsV');
+const logCountH = $('logCountH'), logCountV = $('logCountV');
+const btnStepBack = $('btnStepBack'), btnStepFwd = $('btnStepFwd');
+const btnScramble = $('btnScramble'), btnSolve = $('btnSolve'), btnReset = $('btnReset');
+const speedSlider = $('speedSlider'), speedLabel = $('speedLabel');
+const centerArea = $('centerArea'), canvasHolder = $('canvasHolder');
+
+/* =====================================================================
+ * Status pill
+ * =================================================================== */
+const DOT_COLORS = {
+  'Solved': 'bg-emerald-500',
+  'Scrambled': 'bg-amber-400',
+  'Turning...': 'bg-sky-400',
+  'Scrambling...': 'bg-amber-400',
+  'Solving...': 'bg-violet-400',
+  'Error!': 'bg-red-500',
+};
+function setState(text) {
+  stateText.textContent = text;
+  stateDot.className = 'w-2.5 h-2.5 rounded-full ' + (DOT_COLORS[text] || 'bg-emerald-500');
+}
+function idleState() {
+  return Kubic.isSolvedString(stateString()) ? 'Solved' : 'Scrambled';
+}
+
+/* =====================================================================
+ * Three.js scene
+ * =================================================================== */
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+camera.position.set(4.4, 4.8, 5.6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap was removed in three r187 (falls back to PCF with a warning)
+canvasHolder.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enablePan = false;
+controls.minDistance = 5;
+controls.maxDistance = 16;
+controls.target.set(0, 0, 0);
+
+// Lighting
+scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2a33, 1.1));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+keyLight.position.set(6, 9, 7);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.left = -6; keyLight.shadow.camera.right = 6;
+keyLight.shadow.camera.top = 6; keyLight.shadow.camera.bottom = -6;
+keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 30;
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0xbfd4ff, 0.7);
+fillLight.position.set(-6, -4, -6);
+scene.add(fillLight);
+
+// Cube construction ---------------------------------------------------
+const STICKER_COLORS = {
+  U: 0xf5f5f5, // white   (top)
+  D: 0xffd500, // yellow  (bottom)
+  F: 0x009a44, // green   (front)
+  B: 0x0046ad, // blue    (back)
+  R: 0xb71234, // red     (right)
+  L: 0xff5800, // orange  (left)
+};
+const BODY_COLOR = 0x141414;
+
+const bodyGeo = new THREE.BoxGeometry(0.96, 0.96, 0.96);
+const bodyMat = new THREE.MeshStandardMaterial({ color: BODY_COLOR, roughness: 0.55, metalness: 0.15 });
+const stickerGeo = new THREE.BoxGeometry(0.82, 0.82, 0.06);
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+
+const cubies = []; // { mesh, pos:[x,y,z], rot: number[9] row-major integer matrix }
+
+for (let x = -1; x <= 1; x++) {
+  for (let y = -1; y <= 1; y++) {
+    for (let z = -1; z <= 1; z++) {
+      const mesh = new THREE.Mesh(bodyGeo, bodyMat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.position.set(x, y, z);
+
+      // Stickers on outward faces, local +z aligned with the outward normal.
+      for (const axis of ['x', 'y', 'z']) {
+        for (const dir of [1, -1]) {
+          const face = Kubic.cubieFace([x, y, z], axis, dir);
+          if (!face) continue;
+          const nrm = new THREE.Vector3();
+          nrm[axis] = dir; // axis is 'x'|'y'|'z' — set the Vector3 component directly
+          const sticker = new THREE.Mesh(
+            stickerGeo,
+            new THREE.MeshStandardMaterial({ color: STICKER_COLORS[face], roughness: 0.3, metalness: 0.05 })
+          );
+          sticker.position.copy(nrm).multiplyScalar(0.485);
+          sticker.quaternion.setFromUnitVectors(Z_AXIS, nrm);
+          sticker.castShadow = false;
+          sticker.receiveShadow = true;
+          mesh.add(sticker);
+        }
+      }
+
+      scene.add(mesh);
+      cubies.push({ mesh, pos: [x, y, z], rot: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
+    }
+  }
+}
+
+// Render loop
+(function loop() {
+  requestAnimationFrame(loop);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+// Resize handling for the center 3D area
+function resizeRenderer() {
+  const w = Math.max(1, centerArea.clientWidth);
+  const h = Math.max(1, centerArea.clientHeight);
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resizeRenderer).observe(centerArea);
+resizeRenderer();
+
+/* =====================================================================
+ * Move animation + exact snapping
+ * =================================================================== */
+const AXIS_VEC = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+// CW angle sign per face for THREE setFromAxisAngle (right-hand rule) about the +axis:
+// verified so that axis-angle rotations reproduce the CW_MAT permutations exactly.
+const CW_SIGN = { U: -1, D: 1, R: -1, L: 1, F: -1, B: 1 };
+
+function setMeshFromData(c) {
+  c.mesh.position.set(c.pos[0], c.pos[1], c.pos[2]);
+  const R = c.rot;
+  const m = new THREE.Matrix4().set(
+    R[0][0], R[0][1], R[0][2], 0,
+    R[1][0], R[1][1], R[1][2], 0,
+    R[2][0], R[2][1], R[2][2], 0
+  );
+  c.mesh.quaternion.setFromRotationMatrix(m);
+}
+
+// Apply a move to the integer transforms of cubies (instant, exact).
+function applyMoveToData(face, mod) {
+  const [axis, layerVal] = Kubic.LAYER[face];
+  const ai = { x: 0, y: 1, z: 2 }[axis];
+  const cwQuarters = mod === "'" ? 3 : (mod === '2' ? 2 : 1);
+  const M = Kubic.matPowInt(Kubic.CW_MAT[face], cwQuarters);
+  for (const c of cubies) {
+    if (c.pos[ai] === layerVal) {
+      c.pos = Kubic.matVecInt(M, c.pos);
+      c.rot = Kubic.matMatInt(M, c.rot);
+      setMeshFromData(c);
+    }
+  }
+}
+
+function easeInOutQuad(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+// Animate one move; on completion snaps visuals to exact grid/axis-aligned state.
+function animateMove(face, mod) {
+  return new Promise((resolve) => {
+    const [axis] = Kubic.LAYER[face];
+    const ai = { x: 0, y: 1, z: 2 }[axis];
+    const dir = mod === "'" ? -1 : 1;
+    const targetAngle = CW_SIGN[face] * dir * (mod === '2' ? Math.PI : Math.PI / 2);
+
+    const pivot = new THREE.Group();
+    scene.add(pivot);
+    const layerCubies = cubies.filter((c) => c.pos[ai] === Kubic.LAYER[face][1]);
+    for (const c of layerCubies) pivot.attach(c.mesh);
+
+    const duration = 250 / state.speed;
+    const t0 = performance.now();
+
+    function frame(now) {
+      const k = Math.min(1, (now - t0) / duration);
+      pivot.quaternion.setFromAxisAngle(AXIS_VEC[axis], targetAngle * easeInOutQuad(k));
+      if (k < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        // Detach back to scene, then snap to exact integer transforms.
+        pivot.quaternion.setFromAxisAngle(AXIS_VEC[axis], targetAngle);
+        pivot.updateMatrixWorld(true);
+        for (const c of layerCubies) scene.attach(c.mesh);
+        scene.remove(pivot);
+        applyMoveToData(face, mod); // exact positions + axis-aligned orientations
+        resolve();
+      }
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+// Instantly snap the whole cube back to solved (visuals + logic).
+function resetInstant() {
+  state.facelets = Kubic.solvedFacelets();
+  state.moveLog = [];
+  state.cursor = 0;
+  let i = 0;
+  for (let x = -1; x <= 1; x++)
+    for (let y = -1; y <= 1; y++)
+      for (let z = -1; z <= 1; z++, i++) {
+        cubies[i].pos = [x, y, z];
+        cubies[i].rot = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+        setMeshFromData(cubies[i]);
+      }
+}
+
+/* =====================================================================
+ * Move log UI
+ * =================================================================== */
+function renderLog() {
+  for (const container of [logButtonsH, logButtonsV]) {
+    container.innerHTML = '';
+    state.moveLog.forEach((mv, i) => {
+      const b = document.createElement('button');
+      b.className = 'logbtn' + (i < state.cursor ? ' applied' : '') + (i === state.cursor - 1 ? ' current' : '');
+      b.textContent = mv;
+      b.addEventListener('click', () => jumpTo(i + 1));
+      container.appendChild(b);
+    });
+  }
+  const label = state.cursor + ' / ' + state.moveLog.length;
+  logCountH.textContent = label;
+  logCountV.textContent = label;
+  bannerMoveCount.textContent = String(state.moveLog.length);
+}
+
+function refreshControls() {
+  btnStepBack.disabled = state.busy || state.cursor === 0;
+  btnStepFwd.disabled = state.busy || state.cursor >= state.moveLog.length;
+  btnScramble.disabled = state.busy;
+  btnSolve.disabled = state.busy;
+  btnReset.disabled = state.busy;
+}
+
+/* =====================================================================
+ * Core move operations
+ * =================================================================== */
+// Perform one move: animate (or snap), update logical facelets, optionally log.
+async function performMove(token, opts = {}) {
+  const { face, mod } = Kubic.parseMove(token);
+  if (opts.animate === false) {
+    applyMoveToData(face, mod);
+  } else {
+    await animateMove(face, mod);
+  }
+  Kubic.applyMove(state.facelets, token); // keep facelet state in lock-step
+  if (opts.log) {
+    state.moveLog.length = state.cursor; // truncate any "future" moves after cursor
+    state.moveLog.push(token);
+    state.cursor++;
+  }
+  renderLog();
+  refreshControls();
+}
+
+async function userMove(token) {
+  if (state.busy) return;
+  state.busy = true;
+  setState('Turning...');
+  refreshControls();
+  try {
+    await performMove(token, { log: true });
+    setState(idleState());
+  } catch (err) {
+    console.error(err);
+    setState('Error!');
+  }
+  state.busy = false;
+  refreshControls();
+}
+
+async function stepBack() {
+  if (state.busy || state.cursor === 0) return;
+  state.busy = true;
+  setState('Turning...');
+  refreshControls();
+  const prevCursor = state.cursor;
+  try {
+    const inv = Kubic.invertMove(state.moveLog[state.cursor - 1]);
+    const { face, mod } = Kubic.parseMove(inv);
+    state.cursor--; // move stays in the log so it can be replayed
+    renderLog();    // refresh applied/current highlight before the animation
+    refreshControls();
+    await animateMove(face, mod);
+    Kubic.applyMove(state.facelets, inv);
+    setState(idleState());
+  } catch (err) {
+    console.error(err);
+    state.cursor = prevCursor; // roll back optimistic cursor update
+    setState('Error!');
+  }
+  state.busy = false;
+  renderLog();
+  refreshControls();
+}
+
+async function stepFwd() {
+  if (state.busy || state.cursor >= state.moveLog.length) return;
+  state.busy = true;
+  setState('Turning...');
+  refreshControls();
+  const prevCursor = state.cursor;
+  try {
+    const token = state.moveLog[state.cursor];
+    state.cursor++;
+    renderLog(); // refresh applied/current highlight before the animation
+    refreshControls();
+    await performMove(token, { log: false });
+    setState(idleState());
+  } catch (err) {
+    console.error(err);
+    state.cursor = prevCursor; // roll back optimistic cursor update
+    setState('Error!');
+  }
+  state.busy = false;
+  renderLog();
+  refreshControls();
+}
+
+// Jump the cursor to `target` (number of applied moves). Small deltas animate;
+// larger ones snap instantly to stay responsive.
+async function jumpTo(target) {
+  if (state.busy || target === state.cursor) return;
+  if (target < 0 || target > state.moveLog.length) return;
+  state.busy = true;
+  setState('Turning...');
+  refreshControls();
+  let stepStart = state.cursor; // cursor before the current animated step (for rollback)
+  try {
+    const delta = target - state.cursor;
+    if (Math.abs(delta) <= 3) {
+      while (state.cursor !== target) {
+        stepStart = state.cursor;
+        if (state.cursor < target) {
+          const token = state.moveLog[state.cursor];
+          const { face, mod } = Kubic.parseMove(token);
+          state.cursor++;
+          renderLog(); // highlight follows the cursor during the animation
+          await animateMove(face, mod);
+          Kubic.applyMove(state.facelets, token);
+        } else {
+          const inv = Kubic.invertMove(state.moveLog[state.cursor - 1]);
+          const { face, mod } = Kubic.parseMove(inv);
+          state.cursor--;
+          renderLog();
+          await animateMove(face, mod);
+          Kubic.applyMove(state.facelets, inv);
+        }
+      }
+    } else {
+      while (state.cursor !== target) {
+        if (state.cursor < target) {
+          const token = state.moveLog[state.cursor];
+          const { face, mod } = Kubic.parseMove(token);
+          applyMoveToData(face, mod);
+          Kubic.applyMove(state.facelets, token);
+          state.cursor++;
+        } else {
+          const inv = Kubic.invertMove(state.moveLog[state.cursor - 1]);
+          const { face, mod } = Kubic.parseMove(inv);
+          applyMoveToData(face, mod);
+          Kubic.applyMove(state.facelets, inv);
+          state.cursor--;
+        }
+      }
+    }
+    setState(idleState());
+  } catch (err) {
+    console.error(err);
+    state.cursor = stepStart; // roll back optimistic cursor update from the failed step
+    setState('Error!');
+  }
+  state.busy = false;
+  renderLog();
+  refreshControls();
+}
+
+async function doScramble() {
+  if (state.busy) return;
+  state.busy = true;
+  setState('Scrambling...');
+  refreshControls();
+  try {
+    resetInstant(); // fresh scramble: clear log + snap to solved first
+    renderLog();
+    const alg = Kubic.generateScramble(Math.random); // 18-24 moves, no consecutive same face
+    for (const token of alg.split(/\s+/)) {
+      await performMove(token, { log: true });
+    }
+    setState('Scrambled');
+  } catch (err) {
+    console.error(err);
+    setState('Error!');
+  }
+  state.busy = false;
+  refreshControls();
+}
+
+async function doSolve() {
+  if (state.busy) return;
+  state.busy = true;
+  setState('Solving...');
+  refreshControls();
+  try {
+    state.moveLog = [];
+    state.cursor = 0;
+    renderLog();
+
+    if (!state.solverReady) {
+      // Let the pill paint before the (first-time, ~4-5s) solver initialization.
+      await new Promise((r) => setTimeout(r, 30));
+      window.Cube.initSolver();
+      state.solverReady = true;
+    }
+
+    const cube = window.Cube.fromString(stateString());
+    const alg = cube.solve(); // e.g. "U R2 D' ..."
+    const tokens = alg.trim().split(/\s+/).filter(Boolean);
+
+    for (const token of tokens) {
+      await performMove(token, { log: true });
+    }
+    setState(Kubic.isSolvedString(stateString()) ? 'Solved' : 'Error!');
+  } catch (err) {
+    console.error(err);
+    setState('Error!');
+  }
+  state.busy = false;
+  renderLog();
+  refreshControls();
+}
+
+function doReset() {
+  if (state.busy) return;
+  try {
+    resetInstant();
+    setState('Solved');
+    renderLog();
+    refreshControls();
+  } catch (err) {
+    console.error(err);
+    setState('Error!');
+  }
+}
+
+/* =====================================================================
+ * Controls wiring
+ * =================================================================== */
+// Face keys: fire on pointerup (Safari suppresses click after tap).
+const FACE_ROWS = ['U', 'D', 'L', 'R', 'F', 'B'];
+const faceKeysGrid = $('faceKeysGrid');
+for (const f of FACE_ROWS) {
+  const label = document.createElement('div');
+  label.className = 'flex items-center justify-center text-[10px] font-mono text-neutral-400';
+  label.textContent = f;
+  faceKeysGrid.appendChild(label);
+  for (const mv of [f, f + "'", f + '2']) {
+    const b = document.createElement('button');
+    b.className = 'fkey text-[11px] font-mono bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded transition';
+    b.textContent = mv;
+    b.dataset.move = mv;
+    let pressed = false;
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (pressed) return; // prevent double-fire
+      pressed = true;
+      b.classList.add('pressed');
+    });
+    b.addEventListener('pointerup', () => {
+      if (!pressed) return;
+      pressed = false;
+      b.classList.remove('pressed');
+      userMove(mv); // exactly one move per press-release
+    });
+    const unDepress = () => { pressed = false; b.classList.remove('pressed'); }; // no turn
+    b.addEventListener('pointercancel', unDepress);
+    b.addEventListener('pointerleave', unDepress);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    faceKeysGrid.appendChild(b);
+  }
+}
+
+btnScramble.addEventListener('click', doScramble);
+btnSolve.addEventListener('click', doSolve);
+btnReset.addEventListener('click', doReset);
+btnStepBack.addEventListener('click', stepBack);
+btnStepFwd.addEventListener('click', stepFwd);
+
+speedSlider.addEventListener('input', () => {
+  state.speed = parseFloat(speedSlider.value);
+  speedLabel.textContent = state.speed.toFixed(1) + 'x';
+});
+
+// Drawer open/close
+const drawerTab = $('drawerTab');
+drawerTab.addEventListener('click', () => stage.classList.toggle('drawer-closed'));
+
+/* =====================================================================
+ * Viewport layout handling
+ * =================================================================== */
+const MIN_W = 390, MIN_H = 316;
+let bannerHideArmed = false;
+const bannerEvents = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel'];
+
+function onFirstInput() {
+  stage.classList.add('banner-off');
+  disarmBannerHide();
+}
+function armBannerHide() {
+  if (bannerHideArmed) return;
+  bannerHideArmed = true;
+  for (const ev of bannerEvents) window.addEventListener(ev, onFirstInput, { passive: true });
+}
+function disarmBannerHide() {
+  if (!bannerHideArmed) return;
+  bannerHideArmed = false;
+  for (const ev of bannerEvents) window.removeEventListener(ev, onFirstInput);
+}
+
+function applyViewport() {
+  const w = window.innerWidth, h = window.innerHeight;
+  vpsFooter.textContent = `vps: (w=${w}, h=${h})`;
+
+  if (w < MIN_W || h < MIN_H) {
+    stage.classList.add('hidden');
+    tooSmall.classList.remove('hidden');
+    tooSmallMsg.textContent =
+      'Viewport too small.\nMinimum Supported: w=390px, h=316px.\nYour viewport: w=' + w + 'px, h=' + h + 'px.';
+    return;
+  }
+
+  stage.classList.remove('hidden');
+  tooSmall.classList.add('hidden');
+
+  // Banner: always shown >= 720px; below that, shown at load then slides out on first input.
+  stage.classList.remove('banner-off');
+  if (h >= 720) disarmBannerHide();
+  else armBannerHide();
+
+  // Footer / right panel switch at 650px.
+  stage.classList.toggle('compact', h < 650);
+
+  resizeRenderer();
+}
+window.addEventListener('resize', applyViewport);
+applyViewport();
+
+/* =====================================================================
+ * Initial paint
+ * =================================================================== */
+setState('Solved');
+renderLog();
+refreshControls();
+</script>
+</body>
+</html>
