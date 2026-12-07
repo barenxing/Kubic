@@ -2,10 +2,8 @@ Create a single, self-contained HTML file named index.html (with embedded CSS an
 
 1. **Graphics & Library:** 
 	- Use [Three.js](https://threejs.org/) r187 as an **ES module** from CDN (`jsdelivr`) to render a 3D WebGL scene with proper lighting, shadows, and clean materials.
-    	- Note there was a breaking change in r176
-		- the app script is `type="module"` and re-export it as `window.THREE`.
 	- Use [TailWind CSS](https://tailwindcss.com) v4 loaded via the browser Play CDN build a Dark theme
-	- Use **cubejs** (v1.1.0) via two classic `<script>` tags (cube.js + solve.js) that attach `window.Cube`. 
+	- Use **cubejs** (v1.1.0) via two classic `<script>` tags (cube.js + solve.js)
 2. **Solver:**
 	- The cube state is tracked in **facelet string** form matching cubejs exactly
 	- create an extractable core between `// === CUBE:START ===` and `// === CUBE:END ===` so it can be extracted and unit-tested in Node.
