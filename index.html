@@ -52,7 +52,7 @@
 
   /* ---- Control drawer slide ---- */
   #drawerWrap { transition: transform .3s ease; }
-  #stage.drawer-closed #drawerWrap { transform: translateX(-200px); }
+  #stage.drawer-closed #drawerWrap { transform: translateX(-212px); }
   #drawerTab { writing-mode: vertical-rl; text-orientation: mixed; }
 
   /* ---- Face keys pressed state (pointer events) ---- */
@@ -107,7 +107,21 @@
 
   #tooSmallMsg { white-space: pre-line; }
 
-  input[type="range"] { accent-color: #ffffff; }
+  /* Speed slider: sky fill left of thumb, dark track, white thumb (matches reference) */
+  #speedSlider {
+    -webkit-appearance: none; appearance: none;
+    height: 6px; border-radius: 9999px;
+    background: linear-gradient(to right, #38bdf8 var(--fill, 26%), #1e242f var(--fill, 26%));
+  }
+  #speedSlider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 9999px;
+    background: #ffffff; border: none; cursor: pointer;
+  }
+  #speedSlider::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 9999px;
+    background: #ffffff; border: none; cursor: pointer;
+  }
 </style>
 </head>
 
@@ -143,45 +157,41 @@
 
     <!-- Left panel: full height minus banner/footer; holds drawer + tab -->
     <div id="leftPanel" class="w-[200px] flex-none relative">
-      <div id="drawerWrap" class="absolute left-0 top-1/2 -translate-y-1/2 flex items-center z-20">
-        <!-- Drawer -->
-        <div id="drawer" class="w-[200px] h-[540px] bg-slate-800/95 backdrop-blur border border-slate-700 border-l-0 rounded-r-2xl shadow-2xl p-4 flex flex-col gap-3">
+      <div id="drawerWrap" class="absolute left-1 top-1/2 -translate-y-1/2 flex items-center z-20">
+        <!-- Drawer: floating panel, rounded on all corners, dark w/ subtle border -->
+        <div id="drawer" class="w-[200px] h-[500px] bg-[#0d1119] border border-[#232936] rounded-2xl shadow-2xl p-2.5 flex flex-col gap-2">
 
-          <!-- Section 1: Face Keys (equal half) -->
-          <section class="flex-1 min-h-0 flex flex-col">
-            <div class="grid grid-cols-[20px_1fr_1fr_1fr] gap-1.5 text-center text-[9px] text-slate-300 font-bold mb-1">
-              <span></span><span>CW</span><span>CCW</span><span>HALF</span>
+          <!-- Section 1: Face Keys card -->
+          <section class="flex-1 min-h-0 flex flex-col bg-[#111622] border border-[#222732] rounded-[10px] p-2.5">
+            <div class="grid grid-cols-3 gap-1.5 text-center text-[9px] text-slate-400 font-bold tracking-wider mb-1.5">
+              <span>CW</span><span>CCW</span><span>HALF</span>
             </div>
-            <div id="faceKeysGrid" class="grid grid-cols-[20px_1fr_1fr_1fr] gap-1 flex-1 min-h-0"></div>
+            <div id="faceKeysGrid" class="grid grid-cols-3 gap-1.5 flex-1 min-h-0 content-center"></div>
           </section>
 
-          <!-- Section 2: Control Buttons (equal half) -->
-          <section class="flex-1 min-h-0 flex flex-col border-t border-slate-700 pt-2">
-            <div class="flex flex-col gap-2 flex-1 min-h-0 justify-between">
-              <div>
-                <div class="flex justify-between items-baseline text-[9px] text-slate-300 font-bold uppercase tracking-wide mb-1">
-                  <span>Animation Speed</span><span id="speedLabel" class="font-mono text-slate-400 normal-case">1.0x</span>
-                </div>
-                <input id="speedSlider" type="range" min="0.3" max="3" step="0.1" value="1" class="w-full h-1.5 cursor-pointer" />
-                <div class="flex justify-between text-[8px] text-slate-500 mt-0.5">
-                  <span>Slow</span><span>Fast</span>
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <button id="btnScramble" class="text-[11px] font-bold text-white bg-sky-500 hover:bg-sky-400 active:scale-[0.97] rounded-full py-2 px-2 transition disabled:opacity-50 disabled:pointer-events-none">Scramble</button>
-                <button id="btnSolve" class="text-[11px] font-bold text-white bg-green-500 hover:bg-green-400 active:scale-[0.97] rounded-full py-2 px-2 transition disabled:opacity-50 disabled:pointer-events-none">Solve</button>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <button id="btnStepBack" class="text-[11px] font-medium text-slate-300 bg-slate-700 hover:bg-slate-600 active:scale-[0.97] rounded-full py-2 px-2 transition disabled:opacity-35 disabled:pointer-events-none">&#8592; Step</button>
-                <button id="btnStepFwd" class="text-[11px] font-medium text-slate-300 bg-slate-700 hover:bg-slate-600 active:scale-[0.97] rounded-full py-2 px-2 transition disabled:opacity-35 disabled:pointer-events-none">Step &#8594;</button>
-              </div>
-              <button id="btnReset" class="w-full text-[11px] font-bold text-white bg-red-500 hover:bg-red-400 active:scale-[0.97] rounded-full py-2 transition disabled:opacity-50 disabled:pointer-events-none">Reset</button>
+          <!-- Section 2: Speed + Control buttons card -->
+          <section class="flex-none flex flex-col bg-[#111622] border border-[#222732] rounded-[10px] p-2.5">
+            <div class="flex justify-between items-baseline text-[9px] text-slate-200 font-bold uppercase tracking-wide mb-1.5">
+              <span>Animation Speed</span><span id="speedLabel" class="font-mono text-slate-500 normal-case">1.0x</span>
             </div>
+            <input id="speedSlider" type="range" min="0.3" max="3" step="0.1" value="1" class="w-full cursor-pointer block" />
+            <div class="flex justify-between text-[8px] text-slate-500 mt-1">
+              <span>Slow</span><span>Fast</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-3.5">
+              <button id="btnScramble" class="text-[11px] font-bold leading-none text-white bg-[#47b0f0] hover:bg-[#5bbcf6] active:scale-[0.97] border border-white/20 rounded-[10px] py-3 px-2 transition disabled:opacity-50 disabled:pointer-events-none">Scramble</button>
+              <button id="btnSolve" class="text-[11px] font-bold leading-none text-white bg-[#34c47c] hover:bg-[#41cd85] active:scale-[0.97] border border-white/20 rounded-[10px] py-3 px-2 transition disabled:opacity-50 disabled:pointer-events-none">Solve</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <button id="btnStepBack" class="text-[11px] font-medium leading-none text-slate-400 bg-[#1c2333] hover:bg-[#242c40] active:scale-[0.97] border border-[#2a3140] rounded-[10px] py-3 px-2 transition disabled:opacity-50 disabled:pointer-events-none">&#8592; Step</button>
+              <button id="btnStepFwd" class="text-[11px] font-medium leading-none text-slate-400 bg-[#1c2333] hover:bg-[#242c40] active:scale-[0.97] border border-[#2a3140] rounded-[10px] py-3 px-2 transition disabled:opacity-50 disabled:pointer-events-none">Step &#8594;</button>
+            </div>
+            <button id="btnReset" class="w-full text-[11px] font-bold leading-none text-white bg-[#ef4444] hover:bg-[#f15555] active:scale-[0.97] border border-white/15 rounded-[10px] py-3 mt-2 transition disabled:opacity-50 disabled:pointer-events-none">Reset</button>
           </section>
         </div>
 
         <!-- Tab -->
-        <button id="drawerTab" class="ml-0 bg-slate-800 hover:bg-slate-700 border border-slate-700 border-l-0 rounded-r-lg px-1.5 py-3 text-[10px] font-semibold tracking-widest text-slate-300 shadow-lg">Control&nbsp;Panel</button>
+        <button id="drawerTab" class="ml-0 bg-[#232b3a] hover:bg-[#2d3648] border border-[#333d4d] border-l-0 rounded-r-xl px-4 py-3 text-[11px] font-semibold tracking-widest text-slate-300 shadow-lg">Control&nbsp;Panel</button>
       </div>
     </div>
 
@@ -931,16 +941,12 @@ function doReset() {
 const FACE_ROWS = ['U', 'D', 'L', 'R', 'F', 'B'];
 const faceKeysGrid = $('faceKeysGrid');
 for (const f of FACE_ROWS) {
-  const label = document.createElement('div');
-  label.className = 'flex items-center justify-center text-[10px] font-mono text-slate-400';
-  label.textContent = f;
-  faceKeysGrid.appendChild(label);
   for (const mv of [f, f + "'", f + '2']) {
     const isHalf = mv.endsWith('2');
     const b = document.createElement('button');
-    b.className = 'fkey text-[11px] font-mono font-semibold text-white rounded-full transition ' + (isHalf
-      ? 'bg-sky-500 hover:bg-sky-400'
-      : 'bg-slate-700 hover:bg-slate-600');
+    b.className = 'fkey text-[11px] font-mono font-semibold leading-none text-white rounded-full border py-2 transition ' + (isHalf
+      ? 'bg-[#1d64a8] hover:bg-[#2670bb] border-[#2c5987]'
+      : 'bg-[#232d47] hover:bg-[#2b3752] border-[#303a52]');
     b.textContent = mv;
     b.dataset.move = mv;
     let pressed = false;
@@ -970,10 +976,17 @@ btnReset.addEventListener('click', doReset);
 btnStepBack.addEventListener('click', stepBack);
 btnStepFwd.addEventListener('click', stepFwd);
 
+function updateSliderFill() {
+  const min = parseFloat(speedSlider.min), max = parseFloat(speedSlider.max);
+  const pct = ((parseFloat(speedSlider.value) - min) / (max - min) * 100).toFixed(1) + '%';
+  speedSlider.style.setProperty('--fill', pct);
+}
 speedSlider.addEventListener('input', () => {
   state.speed = parseFloat(speedSlider.value);
   speedLabel.textContent = state.speed.toFixed(1) + 'x';
+  updateSliderFill();
 });
+updateSliderFill();
 
 // Drawer open/close
 const drawerTab = $('drawerTab');
