@@ -23,7 +23,7 @@
 </script>
 
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0a; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1120; }
   body { -webkit-user-select: none; user-select: none; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 
   /* ---- Stage: horizontally centered, top-anchored, clamped 390x316 .. 1366x1276 ---- */
@@ -37,7 +37,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: linear-gradient(160deg, #141414 0%, #0b0b0d 55%, #101413 100%);
+    background: linear-gradient(160deg, #101828 0%, #0a111f 55%, #0e1729 100%);
   }
 
   /* ---- Banner slide-out (viewport < 720px) ---- */
@@ -57,21 +57,21 @@
 
   /* ---- Face keys pressed state (pointer events) ---- */
   .fkey { touch-action: manipulation; }
-  .fkey.pressed { background: #059669 !important; color: #fff !important; transform: scale(0.94); }
+  .fkey.pressed { background: #0284c7 !important; color: #fff !important; transform: scale(0.94); }
 
   /* ---- Move log buttons ---- */
   .logbtn {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 10px; line-height: 1;
-    padding: 4px 5px; border-radius: 4px;
-    background: #262626; color: #a3a3a3;
-    border: 1px solid #333;
+    padding: 5px 10px; border-radius: 9999px;
+    background: #1e293b; color: #94a3b8;
+    border: 1px solid #334155;
     transition: background .12s, color .12s;
     white-space: nowrap;
   }
-  .logbtn:hover { background: #333; color: #e5e5e5; }
-  .logbtn.applied { background: #064e3b; color: #6ee7b7; border-color: #065f46; }
-  .logbtn.current { background: #059669; color: #fff; border-color: #10b981; box-shadow: 0 0 0 1px #10b981; }
+  .logbtn:hover { background: #334155; color: #e2e8f0; }
+  .logbtn.applied { background: #1e293b; color: #e2e8f0; border-color: #475569; }
+  .logbtn.current { background: #fbbf24; color: #1e293b; border-color: #f59e0b; box-shadow: 0 0 0 1px #f59e0b; }
 
   /* Horizontal (footer) wrap area: auto-grows, capped at ~3 rows */
   #logButtonsH {
@@ -92,22 +92,29 @@
   #logButtonsH::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
   #logButtonsH::-webkit-scrollbar-track { background: transparent; }
 
-  /* 3x3 glyph logo */
-  #logoGrid { display: grid; grid-template-columns: repeat(3, 6px); grid-template-rows: repeat(3, 6px); gap: 2px; }
-  #logoGrid span { background: #10b981; border-radius: 1.5px; }
-  #logoGrid span:nth-child(2), #logoGrid span:nth-child(4), #logoGrid span:nth-child(6), #logoGrid span:nth-child(8) { background: #34d399; }
-  #logoGrid span:nth-child(5) { background: #fbbf24; }
+  /* 3x3 WCA-color glyph logo */
+  #logoGrid { display: grid; grid-template-columns: repeat(3, 7px); grid-template-rows: repeat(3, 7px); gap: 2px; }
+  #logoGrid span { border-radius: 2px; }
+  #logoGrid span:nth-child(1) { background: #f5f5f5; } /* white */
+  #logoGrid span:nth-child(2) { background: #0046ad; } /* blue */
+  #logoGrid span:nth-child(3) { background: #b71234; } /* red */
+  #logoGrid span:nth-child(4) { background: #009a44; } /* green */
+  #logoGrid span:nth-child(5) { background: #ffd500; } /* yellow */
+  #logoGrid span:nth-child(6) { background: #ff5800; } /* orange */
+  #logoGrid span:nth-child(7) { background: #0046ad; } /* blue */
+  #logoGrid span:nth-child(8) { background: #f5f5f5; } /* white */
+  #logoGrid span:nth-child(9) { background: #009a44; } /* green */
 
   #tooSmallMsg { white-space: pre-line; }
 
-  input[type="range"] { accent-color: #10b981; }
+  input[type="range"] { accent-color: #ffffff; }
 </style>
 </head>
 
-<body class="bg-neutral-950 text-white">
+<body class="bg-slate-950 text-white">
 
 <!-- ==================== Viewport-too-small message ==================== -->
-<div id="tooSmall" class="hidden fixed inset-0 flex items-center justify-center bg-neutral-950 p-4 z-50">
+<div id="tooSmall" class="hidden fixed inset-0 flex items-center justify-center bg-slate-950 p-4 z-50">
   <div class="bg-neutral-800 text-white border-2 border-red-500 rounded-lg px-6 py-5 text-center shadow-xl">
     <div id="tooSmallMsg" class="text-sm leading-relaxed font-mono"></div>
   </div>
@@ -117,17 +124,17 @@
 <div id="stage">
 
   <!-- ---------- Top banner (50px) ---------- -->
-  <header id="banner" class="flex items-center gap-3 px-4 bg-neutral-900 border-b border-neutral-800 overflow-hidden">
+  <header id="banner" class="flex items-center gap-3 px-4 bg-slate-900/90 border-b border-slate-800 overflow-hidden">
     <div id="logoGrid" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <span class="text-lg font-bold tracking-wide">Kubic</span>
-    <span class="w-px h-6 bg-neutral-700"></span>
-    <span class="text-[11px] text-neutral-400">by Qwen4-35B-3AB</span>
+    <span class="w-px h-6 bg-slate-700"></span>
+    <span class="text-[11px] text-slate-400">by Qwen4-35B-3AB</span>
     <div class="flex-1"></div>
     <!-- State pill -->
-    <div class="flex items-center gap-2 bg-neutral-800 border border-neutral-700 rounded-full pl-3 pr-1.5 py-1">
+    <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700 rounded-full pl-3 pr-1.5 py-1">
       <span id="stateDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-      <span id="stateText" class="text-xs font-medium text-neutral-200">Solved</span>
-      <span id="bannerMoveCount" class="text-[10px] font-mono bg-neutral-700/60 text-emerald-300 rounded-full px-2 py-0.5">0</span>
+      <span id="stateText" class="text-xs font-semibold text-slate-100">Solved</span>
+      <span id="bannerMoveCount" class="text-[10px] font-mono bg-slate-700/60 text-slate-200 rounded-full px-2 py-0.5">Moves 0</span>
     </div>
   </header>
 
@@ -138,38 +145,43 @@
     <div id="leftPanel" class="w-[200px] flex-none relative">
       <div id="drawerWrap" class="absolute left-0 top-1/2 -translate-y-1/2 flex items-center z-20">
         <!-- Drawer -->
-        <div id="drawer" class="w-[200px] h-[500px] bg-neutral-900/95 backdrop-blur border border-neutral-800 border-l-0 rounded-r-xl shadow-2xl p-3 flex flex-col gap-2">
+        <div id="drawer" class="w-[200px] h-[540px] bg-slate-800/95 backdrop-blur border border-slate-700 border-l-0 rounded-r-2xl shadow-2xl p-4 flex flex-col gap-3">
 
           <!-- Section 1: Face Keys (equal half) -->
           <section class="flex-1 min-h-0 flex flex-col">
-            <div class="grid grid-cols-[20px_1fr_1fr_1fr] gap-1 text-center text-[9px] text-neutral-500 font-semibold mb-1">
+            <div class="grid grid-cols-[20px_1fr_1fr_1fr] gap-1.5 text-center text-[9px] text-slate-300 font-bold mb-1">
               <span></span><span>CW</span><span>CCW</span><span>HALF</span>
             </div>
             <div id="faceKeysGrid" class="grid grid-cols-[20px_1fr_1fr_1fr] gap-1 flex-1 min-h-0"></div>
           </section>
 
           <!-- Section 2: Control Buttons (equal half) -->
-          <section class="flex-1 min-h-0 flex flex-col border-t border-neutral-800 pt-2">
-            <div class="flex flex-col gap-1.5 flex-1 min-h-0 justify-between">
+          <section class="flex-1 min-h-0 flex flex-col border-t border-slate-700 pt-2">
+            <div class="flex flex-col gap-2 flex-1 min-h-0 justify-between">
               <div>
-                <div class="flex justify-between text-[10px] text-neutral-400 mb-0.5">
-                  <span>Speed</span><span id="speedLabel" class="font-mono text-emerald-300">1.0x</span>
+                <div class="flex justify-between items-baseline text-[9px] text-slate-300 font-bold uppercase tracking-wide mb-1">
+                  <span>Animation Speed</span><span id="speedLabel" class="font-mono text-slate-400 normal-case">1.0x</span>
                 </div>
                 <input id="speedSlider" type="range" min="0.3" max="3" step="0.1" value="1" class="w-full h-1.5 cursor-pointer" />
+                <div class="flex justify-between text-[8px] text-slate-500 mt-0.5">
+                  <span>Slow</span><span>Fast</span>
+                </div>
               </div>
-              <button id="btnScramble" class="w-full text-[11px] font-medium bg-sky-500 hover:bg-sky-400 active:scale-[0.97] border border-sky-400 rounded-md py-1.5 transition">Scramble</button>
-              <button id="btnSolve" class="w-full text-[11px] font-medium bg-emerald-600 hover:bg-emerald-500 active:scale-[0.97] border border-emerald-500 rounded-md py-1.5 transition">Solve / Animate</button>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button id="btnStepBack" class="text-[11px] font-medium bg-neutral-800 hover:bg-neutral-700 active:scale-[0.97] border border-neutral-700 rounded-md py-1.5 transition disabled:opacity-35 disabled:pointer-events-none">&#8592; Step</button>
-                <button id="btnStepFwd" class="text-[11px] font-medium bg-neutral-800 hover:bg-neutral-700 active:scale-[0.97] border border-neutral-700 rounded-md py-1.5 transition disabled:opacity-35 disabled:pointer-events-none">Step &#8594;</button>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnScramble" class="text-[11px] font-bold text-white bg-sky-500 hover:bg-sky-400 active:scale-[0.97] rounded-full py-2 px-2 transition disabled:opacity-50 disabled:pointer-events-none">Scramble</button>
+                <button id="btnSolve" class="text-[11px] font-bold text-white bg-green-500 hover:bg-green-400 active:scale-[0.97] rounded-full py-2 px-2 transition disabled:opacity-50 disabled:pointer-events-none">Solve</button>
               </div>
-              <button id="btnReset" class="w-full text-[11px] font-medium bg-red-800 hover:bg-red-700 active:scale-[0.97] border border-red-700 rounded-md py-1.5 transition">Reset</button>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnStepBack" class="text-[11px] font-medium text-slate-300 bg-slate-700 hover:bg-slate-600 active:scale-[0.97] rounded-full py-2 px-2 transition disabled:opacity-35 disabled:pointer-events-none">&#8592; Step</button>
+                <button id="btnStepFwd" class="text-[11px] font-medium text-slate-300 bg-slate-700 hover:bg-slate-600 active:scale-[0.97] rounded-full py-2 px-2 transition disabled:opacity-35 disabled:pointer-events-none">Step &#8594;</button>
+              </div>
+              <button id="btnReset" class="w-full text-[11px] font-bold text-white bg-red-500 hover:bg-red-400 active:scale-[0.97] rounded-full py-2 transition disabled:opacity-50 disabled:pointer-events-none">Reset</button>
             </div>
           </section>
         </div>
 
         <!-- Tab -->
-        <button id="drawerTab" class="ml-0 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 border-l-0 rounded-r-lg px-1.5 py-3 text-[10px] font-semibold tracking-widest text-neutral-300 shadow-lg">Control&nbsp;Panel</button>
+        <button id="drawerTab" class="ml-0 bg-slate-800 hover:bg-slate-700 border border-slate-700 border-l-0 rounded-r-lg px-1.5 py-3 text-[10px] font-semibold tracking-widest text-slate-300 shadow-lg">Control&nbsp;Panel</button>
       </div>
     </div>
 
@@ -180,10 +192,10 @@
 
     <!-- Right panel (compact mode only): vertical move log card -->
     <aside id="rightPanel" class="flex-none p-1">
-      <div class="h-full flex gap-1 bg-neutral-900/80 border border-neutral-800 rounded-lg p-1" style="width:max-content;">
+      <div class="h-full flex gap-1 bg-slate-900/80 border border-slate-800 rounded-lg p-1" style="width:max-content;">
         <div class="flex flex-col items-center justify-between py-1">
-          <span class="vtitle text-[10px] font-semibold uppercase text-emerald-400">Move&nbsp;Log</span>
-          <span id="logCountV" class="vtitle text-[9px] font-mono text-neutral-500">0 / 0</span>
+          <span class="vtitle text-[10px] font-bold uppercase text-white" style="letter-spacing:.12em;">Move&nbsp;Log</span>
+          <span id="logCountV" class="vtitle text-[9px] font-mono text-slate-500">0 / 0</span>
         </div>
         <div id="logButtonsV"></div>
       </div>
@@ -192,11 +204,11 @@
 
   <!-- ---------- Footer (max 140px): horizontal move log card ---------- -->
   <footer id="footer" class="p-0">
-    <div class="mx-1 mb-1 bg-neutral-900/80 border border-neutral-800 rounded-lg px-2 py-1.5" style="width:calc(100% - 8px);">
+    <div class="mx-1 mb-1 bg-slate-900/80 border border-slate-800 rounded-lg px-2 py-1.5" style="width:calc(100% - 8px);">
       <div class="flex items-center text-[10px] mb-1">
-        <span class="font-semibold uppercase tracking-wider text-emerald-400">Move Log</span>
-        <span class="flex-1 text-center font-mono text-neutral-500" id="vpsFooter">vps: (w=0, h=0)</span>
-        <span class="font-mono text-neutral-500" id="logCountH">0 / 0</span>
+        <span class="font-bold uppercase tracking-[0.15em] text-white">Move Log</span>
+        <span class="flex-1 text-center font-mono text-amber-400" id="vpsFooter">vps: (w=0, h=0)</span>
+        <span class="text-slate-500" id="logCountH">0 moves</span>
       </div>
       <div id="logButtonsH"></div>
     </div>
@@ -661,10 +673,9 @@ function renderLog() {
       container.appendChild(b);
     });
   }
-  const label = state.cursor + ' / ' + state.moveLog.length;
-  logCountH.textContent = label;
-  logCountV.textContent = label;
-  bannerMoveCount.textContent = String(state.moveLog.length);
+  logCountH.textContent = state.moveLog.length + ' moves';
+  logCountV.textContent = state.cursor + ' / ' + state.moveLog.length;
+  bannerMoveCount.textContent = 'Moves ' + state.moveLog.length;
 }
 
 function refreshControls() {
@@ -825,10 +836,22 @@ async function doScramble() {
   refreshControls();
   try {
     resetInstant(); // fresh scramble: clear log + snap to solved first
-    renderLog();
-    const alg = Kubic.generateScramble(Math.random); // 18-24 moves, no consecutive same face
-    for (const token of alg.split(/\s+/)) {
-      await performMove(token, { log: true });
+    // Push ALL scramble moves into the log up front, then advance the cursor
+    // (with renderLog so the amber highlight follows) before each animated turn.
+    const tokens = Kubic.generateScramble(Math.random).split(/\s+/); // 18-24 moves, no consecutive same face
+    state.moveLog = tokens.slice();
+    state.cursor = 0;
+    renderLog();      // banner total + full log render immediately
+    refreshControls();
+    for (const token of tokens) {
+      state.cursor++;
+      renderLog();
+      try {
+        await performMove(token, { log: false }); // animate, then apply facelets (lock-step)
+      } catch (e) {
+        state.cursor--; // undo the pre-incremented cursor for the failed move
+        throw e;
+      }
     }
     setState('Scrambled');
   } catch (err) {
@@ -836,6 +859,7 @@ async function doScramble() {
     setState('Error!');
   }
   state.busy = false;
+  renderLog();
   refreshControls();
 }
 
@@ -860,8 +884,22 @@ async function doSolve() {
     const alg = cube.solve(); // e.g. "U R2 D' ..."
     const tokens = alg.trim().split(/\s+/).filter(Boolean);
 
+    // Push ALL solution moves into the log up front, then advance the cursor
+    // before each animated step (same pattern as doScramble).
+    state.moveLog = tokens.slice();
+    state.cursor = 0;
+    renderLog();
+    refreshControls();
+
     for (const token of tokens) {
-      await performMove(token, { log: true });
+      state.cursor++;
+      renderLog();
+      try {
+        await performMove(token, { log: false }); // animate, then apply facelets (lock-step)
+      } catch (e) {
+        state.cursor--; // undo the pre-incremented cursor for the failed move
+        throw e;
+      }
     }
     setState(Kubic.isSolvedString(stateString()) ? 'Solved' : 'Error!');
   } catch (err) {
@@ -894,15 +932,15 @@ const FACE_ROWS = ['U', 'D', 'L', 'R', 'F', 'B'];
 const faceKeysGrid = $('faceKeysGrid');
 for (const f of FACE_ROWS) {
   const label = document.createElement('div');
-  label.className = 'flex items-center justify-center text-[10px] font-mono text-neutral-400';
+  label.className = 'flex items-center justify-center text-[10px] font-mono text-slate-400';
   label.textContent = f;
   faceKeysGrid.appendChild(label);
   for (const mv of [f, f + "'", f + '2']) {
     const isHalf = mv.endsWith('2');
     const b = document.createElement('button');
-    b.className = 'fkey text-[11px] font-mono rounded transition ' + (isHalf
-      ? 'bg-sky-500 hover:bg-sky-400 border border-sky-400'
-      : 'bg-neutral-800 hover:bg-neutral-700 border border-neutral-700');
+    b.className = 'fkey text-[11px] font-mono font-semibold text-white rounded-full transition ' + (isHalf
+      ? 'bg-sky-500 hover:bg-sky-400'
+      : 'bg-slate-700 hover:bg-slate-600');
     b.textContent = mv;
     b.dataset.move = mv;
     let pressed = false;
