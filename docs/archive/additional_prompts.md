@@ -1,0 +1,2 @@
+- the cube is nearly invisible, did you add light to the scene?  I couldn't tell if you added color sticker to the cube.
+- when the move log moved to right side, the number of moves are still printed horizontally, it needs to be vertical as well.   Because of this the 2nd row of button were printed off stage.  Does the move log card when displayed vertically have a width limit?, it should not have one.
