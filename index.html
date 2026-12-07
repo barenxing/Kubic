@@ -63,7 +63,8 @@
   .logbtn {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 10px; line-height: 1;
-    padding: 5px 10px; border-radius: 9999px;
+    width: 34px; text-align: center;
+    padding: 5px 0; border-radius: 9999px;
     background: #1e293b; color: #94a3b8;
     border: 1px solid #334155;
     transition: background .12s, color .12s;
@@ -78,10 +79,14 @@
     display: flex; flex-wrap: wrap; align-content: flex-start;
     gap: 2px; max-height: 64px; overflow-y: auto;
   }
-  /* Vertical (right panel) wrap area: runs down in columns, grows width */
+  /* Vertical (right panel) move log: explicit columns built in JS.
+     (CSS flex column-wrap miscounts capacity in Safari, causing panel jumps) */
   #logButtonsV {
-    display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start;
+    display: flex; flex-direction: row; align-items: flex-start;
     gap: 2px; height: calc(100% - 8px);
+  }
+  #logButtonsV .logcol {
+    display: flex; flex-direction: column; gap: 2px;
   }
   #logButtonsV .logbtn { margin: 0; }
 
@@ -203,7 +208,7 @@
     <!-- Right panel (compact mode only): vertical move log card -->
     <aside id="rightPanel" class="flex-none p-1">
       <div class="h-full flex gap-1 bg-slate-900/80 border border-slate-800 rounded-lg p-1" style="width:max-content;">
-        <div class="flex flex-col items-center justify-between py-1">
+        <div class="flex flex-none w-[15px] flex-col items-center justify-between py-1">
           <span class="vtitle text-[10px] font-bold uppercase text-white" style="letter-spacing:.12em;">Move&nbsp;Log</span>
           <span id="logCountV" class="vtitle text-[9px] font-mono text-slate-500">0 / 0</span>
         </div>
@@ -673,15 +678,31 @@ function resetInstant() {
  * Move log UI
  * =================================================================== */
 function renderLog() {
-  for (const container of [logButtonsH, logButtonsV]) {
-    container.innerHTML = '';
-    state.moveLog.forEach((mv, i) => {
-      const b = document.createElement('button');
-      b.className = 'logbtn' + (i < state.cursor ? ' applied' : '') + (i === state.cursor - 1 ? ' current' : '');
-      b.textContent = mv;
-      b.addEventListener('click', () => jumpTo(i + 1));
-      container.appendChild(b);
-    });
+  // Footer (horizontal) log: simple wrapping flex row
+  logButtonsH.innerHTML = '';
+  // Right-panel (vertical) log: explicit columns built in JS so capacity is
+  // computed deterministically (Safari mis-renders CSS column-wrap and the
+  // panel jumps width mid-scramble).
+  logButtonsV.innerHTML = '';
+  const mkBtn = (mv, i) => {
+    const b = document.createElement('button');
+    b.className = 'logbtn' + (i < state.cursor ? ' applied' : '') + (i === state.cursor - 1 ? ' current' : '');
+    b.textContent = mv;
+    b.addEventListener('click', () => jumpTo(i + 1));
+    return b;
+  };
+  state.moveLog.forEach((mv, i) => logButtonsH.appendChild(mkBtn(mv, i)));
+  if (state.moveLog.length) {
+    const PITCH = 24; // .logbtn height (10px line + 10px padding + 2px border) + 2px gap
+    const h = logButtonsV.clientHeight;
+    // Fallback single column when the panel is hidden (compact mode off)
+    const perCol = h >= PITCH ? Math.max(1, Math.floor((h + 2) / PITCH)) : state.moveLog.length;
+    for (let start = 0; start < state.moveLog.length; start += perCol) {
+      const col = document.createElement('div');
+      col.className = 'logcol';
+      state.moveLog.slice(start, start + perCol).forEach((mv, j) => col.appendChild(mkBtn(mv, start + j)));
+      logButtonsV.appendChild(col);
+    }
   }
   logCountH.textContent = state.moveLog.length + ' moves';
   logCountV.textContent = state.cursor + ' / ' + state.moveLog.length;
@@ -1040,6 +1061,7 @@ function applyViewport() {
   resizeRenderer();
 }
 window.addEventListener('resize', applyViewport);
+window.addEventListener('resize', () => renderLog()); // rebuild vertical log columns for new panel height
 applyViewport();
 
 /* =====================================================================
