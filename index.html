@@ -798,6 +798,8 @@ for (const face of ['U', 'D', 'L', 'R', 'F', 'B']) {
   for (const d of defs) {
     const b = document.createElement('button');
     b.type = 'button';
+    b.dataset.face = face;
+    b.dataset.turns = d.turns;
     b.textContent = d.label;
     b.className = 'fkey rounded-[12px] h-7 text-xs font-normal text-[#f1f5f9] select-none border ' + d.cls;
     // a press only counts while the pointer stays on the key: dragging off
@@ -816,6 +818,32 @@ for (const face of ['U', 'D', 'L', 'R', 'F', 'B']) {
     faceKeysEl.appendChild(b);
   }
 }
+
+// ---------------- face-key shortcuts: U D L R F B (CW) / Shift+key (CCW) / Alt+key (180°) ----------------
+// Match on the PHYSICAL key (e.code) so Option+letter on macOS — which produces a
+// special character (Option+U => "µ", Option+B => "ƀ", ...) instead of the letter —
+// still maps to the right face. e.altKey is set whenever Option is held.
+function flashFaceButton(face, turns) {
+  const btn = faceKeysEl.querySelector('.fkey[data-face="' + face + '"][data-turns="' + turns + '"]');
+  if (!btn) return;
+  btn.classList.add('pressed');
+  setTimeout(() => btn.classList.remove('pressed'), 150);
+}
+document.addEventListener('keydown', (e) => {
+  const target = e.target;
+  const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+  // don't hijack keys while a form field has focus (e.g. the speed slider)
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
+  // leave Cmd/Ctrl shortcuts (Cmd+U, Ctrl+U, ...) to the browser
+  if (e.ctrlKey || e.metaKey) return;
+  if (busy) return;
+  const face = (e.code || '').replace(/^Key/, '') || e.key.toUpperCase();
+  if (!['U', 'D', 'L', 'R', 'F', 'B'].includes(face)) return;
+  e.preventDefault();
+  const turns = e.altKey ? 2 : (e.shiftKey ? -1 : 1);
+  flashFaceButton(face, turns);
+  faceMove(face, turns);
+});
 
 // ---------------- section-2 buttons (click events) ----------------
 btnScramble.addEventListener('click', doScramble);
