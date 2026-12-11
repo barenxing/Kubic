@@ -792,6 +792,7 @@ async function seekTo(target) {
 
 async function doScramble() {
   await runBusy(async () => {
+    closeDrawer(); // closes on start and stays closed after the animation ends
     const tokens = CORE.genScramble();
     moveLog = tokens;       // log cleared & fully repopulated BEFORE animation
     cursor = 0;
@@ -804,6 +805,7 @@ async function doScramble() {
 
 async function doSolve() {
   await runBusy(async () => {
+    closeDrawer(); // closes on start and stays closed after the animation ends
     const tokens = CORE.solveFacelets(stateStr); // cubejs solver — no reverse solver
     moveLog = tokens;       // log cleared & fully repopulated BEFORE animation
     cursor = 0;
@@ -914,7 +916,25 @@ speedInput.addEventListener('input', () => {
   speedVal.textContent = speed.toFixed(1) + '\u00d7';
 });
 
-// drawer toggle
+// ---------------- drawer open/close ----------------
+// - on load: closed when the viewport width < 650px
+// - auto-close when a resize crosses 650px downward (a manual open is
+//   respected: resizes that stay narrow don't close it again)
+// - tab click / C key toggle it; a manual open stays open until the next
+//   close trigger (another toggle, a narrow crossing, or scramble/solve)
+// - scramble/solve close it on start and it stays closed afterwards
+const DRAWER_NARROW_W = 650;
+let drawerNarrowSeen = null; // null = before the first layout pass
+function closeDrawer() { drawer.classList.add('hidden'); }
+function drawerOnResize() {
+  const narrow = window.innerWidth < DRAWER_NARROW_W;
+  if (drawerNarrowSeen === null) {
+    if (narrow) closeDrawer();           // load: start closed when narrow
+  } else if (narrow && !drawerNarrowSeen) {
+    closeDrawer();                       // wide -> narrow crossing: auto-close
+  }
+  drawerNarrowSeen = narrow;
+}
 drawerTab.addEventListener('click', () => drawer.classList.toggle('hidden'));
 
 // ---------------- layout & resize ----------------
@@ -928,6 +948,7 @@ window.addEventListener('keydown', onFirstInteraction);
 
 function applyLayout() {
   const vw = window.innerWidth, vh = window.innerHeight;
+  drawerOnResize(); // track the 650px width crossing (load + every resize)
   const small = vw < MIN_W || vh < MIN_H;
   tooSmall.classList.toggle('hidden', !small);
   stage.classList.toggle('hidden', small);
