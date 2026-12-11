@@ -71,7 +71,7 @@
     font-size: 0.6rem;
     font-weight: 400;
     padding: 3px 0;
-    width: 28px; height: auto;
+    width: 24px; height: auto;
     border-radius: 8px;
     background: #232b3a; color: #8b93a8;
     border: 1px solid rgba(255,255,255,0.06);
@@ -209,10 +209,10 @@
     <!-- center 3D viewport -->
     <div id="viewport3d" class="flex-1 min-w-0 relative"></div>
 
-    <!-- right panel: vertical move log card, flush to the stage's right edge
+    <!-- right panel: vertical move log card, 4px inset from the stage's right edge
          (shown when footer hidden). One meta column: MOVE LOG top / vps middle / # moves bottom. -->
-    <aside id="rightPanel" class="hidden shrink-0 flex justify-end items-stretch py-1">
-      <div class="bg-[rgba(15,18,26,0.85)] backdrop-blur-[10px] border border-white/[0.07] border-r-0 rounded-l-[14px] shadow-[0_8px_24px_rgba(0,0,0,0.4)] flex items-stretch">
+    <aside id="rightPanel" class="hidden shrink-0 flex justify-end items-stretch py-1 pr-1">
+      <div class="bg-[rgba(15,18,26,0.85)] backdrop-blur-[10px] border border-white/[0.07] rounded-[14px] shadow-[0_8px_24px_rgba(0,0,0,0.4)] flex items-stretch">
         <!-- meta column: after the 180° flip, last child renders on top -->
         <div class="rlog-meta shrink-0">
           <span class="logidx text-[0.7rem] text-[#8a93a8] tabular-nums whitespace-nowrap"></span>
@@ -223,7 +223,7 @@
         <div id="rlogEmpty" class="hidden flex-1 flex items-center justify-center">
           <span class="rlog-empty-text">No moves yet.</span>
         </div>
-        <div id="rlogArea" class="shrink-0 flex flex-row-reverse gap-[2px] p-2"></div>
+        <div id="rlogArea" class="shrink-0 flex gap-[2px] p-2"></div>
       </div>
     </aside>
   </div>
@@ -469,7 +469,7 @@ const btnStepBack = $('btnStepBack'), btnStepFwd = $('btnStepFwd'), btnReset = $
 const speedInput = $('speed'), speedVal = $('speedVal');
 
 const MIN_W = 390, MIN_H = 316;
-const LOG_BTN_W = 30, LOG_BTN_H = 24, LOG_GAP = 2;
+const LOG_BTN_W = 24, LOG_BTN_H = 24, LOG_GAP = 2;
 const BASE_TURN_MS = 320;
 
 // ---------------- application state ----------------
@@ -692,8 +692,17 @@ function renderRightLog() {
     return;
   }
   rlogEmpty.classList.add('hidden');
-  const areaH = Math.max(LOG_BTN_H, rightPanel.clientHeight - 24); // minus aside py-1 (8px) + rlogArea p-2 (16px)
-  const perCol = Math.max(1, Math.floor((areaH + LOG_GAP) / (LOG_BTN_H + LOG_GAP)));
+  // measure the real rendered button height (font metrics + padding + border);
+  // the LOG_BTN_H constant is only a fallback and under-fills columns
+  const probe = document.createElement('button');
+  probe.className = 'logbtn';
+  probe.style.alignSelf = 'flex-start'; // the flex row would stretch it to full height
+  probe.textContent = 'U2';
+  rlogArea.appendChild(probe);
+  const btnH = probe.offsetHeight || LOG_BTN_H;
+  rlogArea.removeChild(probe);
+  const areaH = Math.max(btnH, rlogArea.clientHeight - 16); // minus rlogArea p-2 top+bottom
+  const perCol = Math.max(1, Math.floor((areaH + LOG_GAP) / (btnH + LOG_GAP)));
   for (let start = 0; start < moveLog.length; start += perCol) {
     const col = document.createElement('div');
     col.className = 'flex flex-col gap-[2px]';
@@ -701,7 +710,7 @@ function renderRightLog() {
     for (let i = start; i < Math.min(start + perCol, moveLog.length); i++) {
       col.appendChild(makeLogButton(moveLog[i], i));
     }
-    rlogArea.appendChild(col); // flex-row-reverse => columns grow to the left
+    rlogArea.appendChild(col); // flex-row => columns grow to the right
   }
 }
 
