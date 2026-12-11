@@ -45,9 +45,22 @@
     letter-spacing: .08em;
     padding: 1.25rem 0.55rem; /* physical padding — px/py (logical) would rotate in vertical writing mode */
   }
-  .vert-title {
+  .rlog-meta {
     writing-mode: vertical-rl;
     transform: rotate(180deg); /* rotated 90 degrees counter-clockwise */
+    display: flex;
+    flex-direction: row; /* in vertical writing mode, row stacks items top→bottom */
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+  }
+  .rlog-empty-text {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.75rem;
+    color: #5b6a82;
+    white-space: nowrap;
+    user-select: none; -webkit-user-select: none;
   }
 
   .fkey { touch-action: none; user-select: none; -webkit-user-select: none; transition: transform 0.08s, background 0.12s, border-color 0.12s, box-shadow 0.12s; }
@@ -196,14 +209,22 @@
     <!-- center 3D viewport -->
     <div id="viewport3d" class="flex-1 min-w-0 relative"></div>
 
-    <!-- right panel: vertical move log (shown when footer hidden) -->
-    <aside id="rightPanel" class="hidden shrink-0 p-2 gap-2 flex justify-end items-stretch">
-      <div class="vert-title w-[14px] shrink-0 flex flex-col items-center justify-between text-[10px] text-[#9aa3b8] py-1">
-        <span class="font-semibold whitespace-nowrap">Move Log</span>
-        <span class="vps font-mono text-[0.68rem] tracking-[0.06em] text-[#fbbf24] whitespace-nowrap"></span>
-        <span class="logidx text-[0.7rem] text-[#8a93a8] whitespace-nowrap"></span>
+    <!-- right panel: vertical move log card, flush to the stage's right edge
+         (shown when footer hidden). One meta column: MOVE LOG top / vps middle / # moves bottom. -->
+    <aside id="rightPanel" class="hidden shrink-0 flex justify-end items-stretch py-1">
+      <div class="bg-[rgba(15,18,26,0.85)] backdrop-blur-[10px] border border-white/[0.07] border-r-0 rounded-l-[14px] shadow-[0_8px_24px_rgba(0,0,0,0.4)] flex items-stretch">
+        <!-- meta column: after the 180° flip, last child renders on top -->
+        <div class="rlog-meta shrink-0">
+          <span class="logidx text-[0.7rem] text-[#8a93a8] tabular-nums whitespace-nowrap"></span>
+          <span class="vps font-mono text-[0.68rem] tracking-[0.06em] text-[#fbbf24] whitespace-nowrap"></span>
+          <span class="text-[0.68rem] font-extrabold tracking-[0.14em] text-[#e2e8f0] uppercase whitespace-nowrap">MOVE LOG</span>
+        </div>
+        <div class="w-px bg-white/[0.08] flex-none" aria-hidden="true"></div>
+        <div id="rlogEmpty" class="hidden flex-1 flex items-center justify-center">
+          <span class="rlog-empty-text">No moves yet.</span>
+        </div>
+        <div id="rlogArea" class="shrink-0 flex flex-row-reverse gap-[2px] p-2"></div>
       </div>
-      <div id="rlogArea" class="shrink-0 flex flex-row-reverse gap-[2px]"></div>
     </aside>
   </div>
 
@@ -438,6 +459,7 @@ const $ = (id) => document.getElementById(id);
 
 const stage = $('stage'), tooSmall = $('tooSmall'), tooSmallMsg = $('tooSmallMsg');
 const bannerWrap = $('bannerWrap'), footer = $('footer'), rightPanel = $('rightPanel');
+const rlogEmpty = $('rlogEmpty');
 const drawer = $('drawer'), drawerTab = $('drawerTab');
 const viewportEl = $('viewport3d');
 const footerLog = $('footerLog'), rlogArea = $('rlogArea');
@@ -665,7 +687,12 @@ function renderFooterLog() {
 function renderRightLog() {
   rlogArea.innerHTML = '';
   if (rightPanel.classList.contains('hidden')) return;
-  const areaH = Math.max(LOG_BTN_H, rightPanel.clientHeight - 16); // minus two 8px gaps
+  if (moveLog.length === 0) {
+    rlogEmpty.classList.remove('hidden');
+    return;
+  }
+  rlogEmpty.classList.add('hidden');
+  const areaH = Math.max(LOG_BTN_H, rightPanel.clientHeight - 24); // minus aside py-1 (8px) + rlogArea p-2 (16px)
   const perCol = Math.max(1, Math.floor((areaH + LOG_GAP) / (LOG_BTN_H + LOG_GAP)));
   for (let start = 0; start < moveLog.length; start += perCol) {
     const col = document.createElement('div');
