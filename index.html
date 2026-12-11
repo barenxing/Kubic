@@ -23,8 +23,8 @@
 </script>
 
 <style>
-  html, body { height: 100%; margin: 0; overflow: hidden; background: #0a0f1a; }
-  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 38%, #171b26 0%, #0d1018 55%, #0a0c12 100%); }
+  body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #e7eaf2; }
 
   /* the stage is the bounding box the entire app lives in:
      min 390x316 / max 1366x1276, 100dvh tall, horizontally centered, top-anchored */
@@ -41,99 +41,155 @@
 
   .vert-tab {
     writing-mode: vertical-rl;
-    letter-spacing: .12em;
+    text-orientation: mixed;
+    letter-spacing: .08em;
+    padding: 1.25rem 0.55rem; /* physical padding — px/py (logical) would rotate in vertical writing mode */
   }
   .vert-title {
     writing-mode: vertical-rl;
     transform: rotate(180deg); /* rotated 90 degrees counter-clockwise */
   }
 
-  .fkey { touch-action: none; user-select: none; -webkit-user-select: none; }
-  .fkey.pressed { filter: brightness(1.6); transform: scale(.94); }
+  .fkey { touch-action: none; user-select: none; -webkit-user-select: none; transition: transform 0.08s, background 0.12s, border-color 0.12s, box-shadow 0.12s; }
+  .fkey.pressed { border-color: #6ea8ff; transform: scale(0.96); }
 
   .logbtn {
-    width: 30px; height: 24px;
-    font-size: 11px; line-height: 1;
-    border-radius: 4px;
-    background: #374151; color: #e5e7eb;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.6rem;
+    font-weight: 400;
+    padding: 3px 0;
+    width: 28px; height: auto;
+    border-radius: 8px;
+    background: #232b3a; color: #8b93a8;
+    border: 1px solid rgba(255,255,255,0.06);
     cursor: pointer; flex: none;
-    border: 1px solid transparent;
+    user-select: none; -webkit-user-select: none;
+    white-space: nowrap;
   }
-  .logbtn:hover { background: #4b5563; }
-  .logbtn.applied { background: #14532d; color: #bbf7d0; }
-  .logbtn.current { border-color: #38bdf8; box-shadow: 0 0 0 1px #38bdf8 inset; }
+  .logbtn:hover { background: #2a3348; }
+  .logbtn.applied { background: #2a3348; color: #d5dbe8; }
+  .logbtn.current {
+    background: #fbbf24;
+    border-color: #fbbf24;
+    color: #1a1a1a;
+    box-shadow: 0 0 10px rgba(251,191,36,0.45);
+  }
+  .logbtn.current:hover { background: #fbbf24; }
 
-  .ctl:disabled { opacity: .35; cursor: not-allowed; }
-  .ctl:not(:disabled):hover { filter: brightness(1.12); }
+  .log-placeholder {
+    font-size: 0.75rem;
+    color: #5b6a82;
+    padding: 2px 0;
+    user-select: none; -webkit-user-select: none;
+    text-align: center;
+  }
+
+  /* custom speed slider: #38bdf8 fill, 20px white thumb (matches tmp/index.html) */
+  #speed {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 6px; border-radius: 999px;
+    background: #1e242f; outline: none; cursor: pointer;
+  }
+  #speed::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: #ffffff; border: none; cursor: pointer;
+  }
+  #speed::-moz-range-thumb {
+    width: 20px; height: 20px; border: none;
+    border-radius: 50%; background: #ffffff; cursor: pointer;
+  }
+  #speed::-moz-range-track { height: 6px; border-radius: 999px; background: transparent; }
+
+  .ctl { transition: transform 0.12s, background-color 0.12s, border-color 0.12s; }
+  .ctl:disabled { opacity: .55; cursor: not-allowed; }
+  .ctl:not(:disabled):hover { transform: translateY(-1px); background-color: #252e40; }
+  .ctl:not(:disabled):active { transform: translateY(0) scale(0.98); }
+  .ctl-accent:not(:disabled):hover { background-color: #47b0f0; }
+  .ctl-accent:not(:disabled):active { background-color: #2f8fd0; }
+  .ctl-green:not(:disabled):hover { background-color: #45d48a; }
+  .ctl-green:not(:disabled):active { background-color: #2bad6a; }
+  .ctl-danger:not(:disabled):hover { background-color: #f55c5c; }
+  .ctl-danger:not(:disabled):active { background-color: #d93737; }
 
   #viewport3d canvas { display: block; }
 </style>
 </head>
 
-<body class="bg-[#0a0f1a] text-white">
+<body class="text-[#e7eaf2]">
 
 <!-- ======================= STAGE ======================= -->
-<div id="stage" class="relative flex flex-col overflow-hidden bg-neutral-900">
+<div id="stage" class="relative flex flex-col overflow-hidden">
 
   <!-- top banner (fixed 50px) -->
   <div id="bannerWrap" class="shrink-0 overflow-hidden">
-    <header class="h-[50px] bg-neutral-800 border-b border-neutral-700 flex items-center gap-2 px-3 text-white">
+    <header class="h-[50px] bg-[rgba(13,16,24,0.55)] backdrop-blur-[12px] border-b border-white/[0.07] flex items-center gap-3 px-4 text-[#e7eaf2]">
       <!-- 3x3 glyph logo -->
       <div class="grid grid-cols-3 gap-[2px] shrink-0" aria-hidden="true">
-        <span class="w-[5px] h-[5px] rounded-[1px] bg-sky-400"></span><span class="w-[5px] h-[5px] rounded-[1px] bg-neutral-300"></span><span class="w-[5px] h-[5px] rounded-[1px] bg-emerald-400"></span>
-        <span class="w-[5px] h-[5px] rounded-[1px] bg-amber-400"></span><span class="w-[5px] h-[5px] rounded-[1px] bg-neutral-300"></span><span class="w-[5px] h-[5px] rounded-[1px] bg-red-400"></span>
-        <span class="w-[5px] h-[5px] rounded-[1px] bg-neutral-300"></span><span class="w-[5px] h-[5px] rounded-[1px] bg-blue-400"></span><span class="w-[5px] h-[5px] rounded-[1px] bg-neutral-300"></span>
+        <span class="w-[9px] h-[9px] rounded-[2.5px] bg-[#f2f2f2]"></span><span class="w-[9px] h-[9px] rounded-[2.5px] bg-[#fbbf24]"></span><span class="w-[9px] h-[9px] rounded-[2.5px] bg-[#3b82f6]"></span>
+        <span class="w-[9px] h-[9px] rounded-[2.5px] bg-[#22c55e]"></span><span class="w-[9px] h-[9px] rounded-[2.5px] bg-[#f2f2f2]"></span><span class="w-[9px] h-[9px] rounded-[2.5px] bg-[#f97316]"></span>
+        <span class="w-[9px] h-[9px] rounded-[2.5px] bg-[#ef4444]"></span><span class="w-[9px] h-[9px] rounded-[2.5px] bg-[#f2f2f2]"></span><span class="w-[9px] h-[9px] rounded-[2.5px] bg-[#22c55e]"></span>
       </div>
-      <span class="font-bold text-lg leading-none">Kubic</span>
-      <span class="w-px h-6 bg-neutral-600"></span>
-      <span class="text-[10px] text-neutral-400">by Qwen4-35B-3AB</span>
+      <span class="text-xl font-bold tracking-tight text-slate-100 leading-none whitespace-nowrap">Kubic</span>
+      <span class="w-px h-6 bg-white/10"></span>
+      <span class="text-xs text-slate-400 whitespace-nowrap">by Qwen4-35B-3AB</span>
 
-      <!-- right side: status pill, divider, move count -->
-      <div class="ml-auto flex items-center gap-2">
-        <div class="flex items-center gap-2 bg-neutral-700 rounded-full px-3 py-1">
-          <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="statusText" class="text-xs font-medium whitespace-nowrap">Solved</span>
-        </div>
-        <span class="w-px h-6 bg-neutral-600"></span>
-        <span id="moveCount" class="text-xs text-neutral-300 whitespace-nowrap">Moves: 0</span>
+      <!-- right side: status pill (status + divider + move count) -->
+      <div class="ml-auto flex items-center gap-2 bg-[rgba(13,16,24,0.72)] backdrop-blur-[10px] border border-white/[0.08] rounded-full px-3 py-[5px] whitespace-nowrap">
+        <span id="statusDot" class="w-2.5 h-2.5 rounded-full flex-none bg-[#4ade80]"></span>
+        <span id="statusText" class="text-[0.78rem] font-semibold text-white">Solved</span>
+        <span class="w-px h-4 bg-white/[0.12] flex-none"></span>
+        <span class="flex items-baseline gap-[5px]">
+          <span class="text-[0.68rem] font-medium text-[#8b94a8]">Moves</span>
+          <span id="moveCount" class="text-[0.85rem] font-bold text-[#f1f5f9] tabular-nums">0</span>
+        </span>
       </div>
     </header>
   </div>
 
   <!-- middle: left panel | 3D viewport | right panel -->
-  <div class="flex-1 flex min-h-0">
+  <div id="middleRow" class="flex-1 flex min-h-0">
 
     <!-- left panel: control drawer + "Control Panel" tab -->
     <div id="leftPanel" class="shrink-0 flex items-center pl-0">
-      <div id="drawer" class="w-[200px] h-[500px] bg-neutral-800 border border-neutral-700 border-l-0 rounded-r-lg p-2 flex flex-col gap-2 text-white">
+      <div id="drawer" class="w-[192px] max-h-[calc(100%-16px)] overflow-y-auto bg-[rgba(15,18,26,0.82)] backdrop-blur-[14px] border border-white/[0.08] border-l-0 rounded-r-[14px] p-[10px] flex flex-col gap-2 text-[#e7eaf2]">
 
         <!-- Section 1: face keys -->
-        <section class="flex-1 min-h-0 border border-neutral-600 rounded p-2 grid grid-cols-3 gap-1" id="faceKeys">
-          <div class="text-[10px] text-center text-neutral-400 font-semibold">CW</div>
-          <div class="text-[10px] text-center text-neutral-400 font-semibold">CCW</div>
-          <div class="text-[10px] text-center text-neutral-400 font-semibold">HALF</div>
+        <section class="flex-1 min-h-0 bg-[rgba(17,23,36,0.85)] border border-white/[0.07] rounded-[16px] p-[10px] shadow-[0_6px_24px_rgba(0,0,0,0.35)] grid grid-cols-3 gap-1" id="faceKeys">
+          <div class="text-[10px] text-center text-[#9aa3b8] font-semibold tracking-[0.12em] pb-px">CW</div>
+          <div class="text-[10px] text-center text-[#9aa3b8] font-semibold tracking-[0.12em] pb-px">CCW</div>
+          <div class="text-[10px] text-center text-[#9aa3b8] font-semibold tracking-[0.12em] pb-px">HALF</div>
           <!-- 18 face buttons injected by JS -->
         </section>
 
-        <!-- Section 2: control buttons -->
-        <section class="flex-1 min-h-0 border border-neutral-600 rounded p-2 flex flex-col gap-1.5">
-          <div class="flex items-center gap-2 text-[10px] text-neutral-300">
-            <span class="shrink-0">Speed</span>
-            <input id="speed" type="range" min="0.3" max="3" step="0.05" value="1" class="flex-1 min-w-0 accent-sky-400">
-            <span id="speedVal" class="w-9 text-right shrink-0">1x</span>
+        <!-- Section 2: control buttons (block layout, like the reference .panel —
+             the inline-level <input> must keep its anonymous 24px line box) -->
+        <section class="flex-1 min-h-0 bg-[rgba(17,23,36,0.85)] border border-white/[0.07] rounded-[16px] p-[10px] shadow-[0_6px_24px_rgba(0,0,0,0.35)]">
+          <div class="flex items-center justify-between mb-2">
+            <label for="speed" class="text-[0.6rem] font-bold uppercase tracking-[0.06em] text-slate-200 whitespace-nowrap">Animation Speed</label>
+            <span id="speedVal" class="text-[0.7rem] font-mono text-[#8a93a8]">1.0&times;</span>
           </div>
-          <button id="btnScramble" class="ctl rounded bg-blue-600 text-xs font-semibold py-1.5">Scramble</button>
-          <button id="btnSolve"    class="ctl rounded bg-emerald-600 text-xs font-semibold py-1.5">Solve / Animate</button>
-          <div class="flex gap-1.5">
-            <button id="btnStepBack" class="ctl flex-1 rounded bg-neutral-700 text-xs font-semibold py-1.5">&larr; Step</button>
-            <button id="btnStepFwd"  class="ctl flex-1 rounded bg-neutral-700 text-xs font-semibold py-1.5">Step &rarr;</button>
+          <input id="speed" type="range" min="0.3" max="3" step="0.1" value="1">
+          <div class="flex justify-between text-[0.65rem] text-[#6b7280] mt-1">
+            <span>Slow</span><span>Fast</span>
           </div>
-          <button id="btnReset" class="ctl rounded bg-red-600 text-xs font-semibold py-1.5">Reset</button>
+          <div class="h-px bg-white/[0.10] my-[5px_6px]" aria-hidden="true"></div>
+          <div class="flex flex-col gap-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnScramble" class="ctl ctl-accent h-[38px] px-2 rounded-[14px] border border-white/[0.16] bg-[#38a1e8] text-[0.72rem] font-bold text-white whitespace-nowrap">Scramble</button>
+              <button id="btnSolve"    class="ctl ctl-green h-[38px] px-2 rounded-[14px] border border-white/[0.16] bg-[#34c47c] text-[0.72rem] font-bold text-white whitespace-nowrap">Solve</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnStepBack" class="ctl h-9 px-2 rounded-[14px] border border-white/[0.06] bg-[#1c2333] text-[0.72rem] font-bold text-[#8a93a8] whitespace-nowrap">&larr; Step</button>
+              <button id="btnStepFwd"  class="ctl h-9 px-2 rounded-[14px] border border-white/[0.06] bg-[#1c2333] text-[0.72rem] font-bold text-[#8a93a8] whitespace-nowrap">Step &rarr;</button>
+            </div>
+            <button id="btnReset" class="ctl ctl-danger h-[38px] px-2 rounded-[14px] border border-white/[0.16] bg-[#ef4444] text-[0.72rem] font-bold text-white whitespace-nowrap">Reset</button>
+          </div>
         </section>
       </div>
 
-      <button id="drawerTab" class="vert-tab shrink-0 w-6 h-28 bg-neutral-700 hover:bg-neutral-600 rounded-r-md text-[10px] font-semibold text-neutral-200"
-              title="Toggle control drawer">Control Panel</button>
+      <button id="drawerTab" class="vert-tab shrink-0 bg-[#232b3a] hover:bg-[#2b3547] border border-white/[0.12] border-l-0 rounded-r-[12px] text-[0.8rem] font-bold tracking-[0.08em] text-[#e7eaf2] transition-colors whitespace-nowrap"
+              title="Toggle control panel">Control Panel</button>
     </div>
 
     <!-- center 3D viewport -->
@@ -141,26 +197,27 @@
 
     <!-- right panel: vertical move log (shown when footer hidden) -->
     <aside id="rightPanel" class="hidden shrink-0 p-2 gap-2 flex justify-end items-stretch">
-      <div class="vert-title w-[14px] shrink-0 flex flex-col items-center justify-between text-[10px] text-neutral-300 py-1">
+      <div class="vert-title w-[14px] shrink-0 flex flex-col items-center justify-between text-[10px] text-[#9aa3b8] py-1">
         <span class="font-semibold whitespace-nowrap">Move Log</span>
-        <span class="vps text-[#fbbf24] whitespace-nowrap"></span>
-        <span class="logidx whitespace-nowrap"></span>
+        <span class="vps font-mono text-[0.68rem] tracking-[0.06em] text-[#fbbf24] whitespace-nowrap"></span>
+        <span class="logidx text-[0.7rem] text-[#8a93a8] whitespace-nowrap"></span>
       </div>
       <div id="rlogArea" class="shrink-0 flex flex-row-reverse gap-[2px]"></div>
     </aside>
   </div>
 
   <!-- bottom footer: horizontal move log (shown when viewport height >= 650) -->
-  <footer id="footer" class="shrink-0 max-h-[140px] px-2 pb-2 pt-1 flex flex-col justify-end">
-    <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-2 flex flex-col min-h-0">
-      <div class="flex items-center justify-between gap-2 mb-1 text-xs shrink-0">
-        <span class="font-semibold text-sm text-white">Move Log</span>
-        <span class="vps text-[11px] text-[#fbbf24]"></span>
-        <span class="logidx text-neutral-400"></span>
+  <footer id="footer" class="shrink-0 max-h-[32vh] p-1 flex flex-col justify-end">
+    <div class="bg-[rgba(15,18,26,0.85)] backdrop-blur-[10px] border border-white/[0.07] rounded-[14px] shadow-[0_8px_24px_rgba(0,0,0,0.4)] px-4 pt-[10px] pb-3 flex flex-col min-h-0">
+      <div class="flex justify-between items-center flex-none">
+        <span class="text-[0.68rem] font-extrabold tracking-[0.14em] text-[#e2e8f0] uppercase">MOVE LOG</span>
+        <span class="vps font-mono text-[0.68rem] tracking-[0.06em] text-[#fbbf24] whitespace-nowrap"></span>
+        <span class="logidx text-[0.7rem] text-[#8a93a8] tabular-nums"></span>
       </div>
+      <div class="h-px bg-white/[0.08] my-2 flex-none" aria-hidden="true"></div>
       <!-- log auto-grows in height to fit rows; only scrolls once the
-           footer hits its 140px cap (flex min-h-0 + overflow-y-auto) -->
-      <div id="footerLog" class="flex flex-wrap gap-[2px] overflow-y-auto min-h-0"></div>
+           footer hits its 32vh cap (flex min-h-0 + overflow-y-auto) -->
+      <div id="footerLog" class="flex flex-wrap gap-x-1 gap-y-[3px] items-center justify-center overflow-y-auto min-h-0"></div>
     </div>
   </footer>
 </div>
@@ -186,7 +243,7 @@
   var SOLVED_FACELETS = FACE_ORDER.map(function (f) { return f.repeat(9); }).join('');
 
   // Sticker colors (WCA standard colors) keyed by cubejs face letter.
-  var FACE_COLORS = { U: '#ffffff', R: '#b90000', F: '#009b48', D: '#ffd500', L: '#ff5800', B: '#0046ad' };
+  var FACE_COLORS = { U: '#f2f2f2', R: '#ef4444', F: '#22c55e', D: '#fbbf24', L: '#f97316', B: '#3b82f6' };
 
   // Face -> rotation axis + outward sign. A CW turn (judged looking directly at the
   // face) is a rotation of -90deg * sign about the positive axis direction.
@@ -402,74 +459,94 @@ let speed = 1;
 let bannerDismissed = false;
 
 const STATUS_COLORS = {
-  'Turning...': '#fbbf24',
-  'Scrambling...': '#60a5fa',
-  'Scrambled': '#fb923c',
-  'Solving...': '#a78bfa',
-  'Solved': '#34d399',
+  'Scrambled': '#38bdf8',
+  'Solved': '#4ade80',
+  'Scrambling...': '#fb923c',
+  'Solving...': '#fb923c',
   'Error!': '#f87171'
 };
 function setStatus(s) {
   statusText.textContent = s;
-  statusDot.style.backgroundColor = STATUS_COLORS[s] || '#9ca3af';
+  statusDot.style.backgroundColor = STATUS_COLORS[s] || '#64748b';
 }
 function idleStatus() { return cube.isSolved() ? 'Solved' : 'Scrambled'; }
 
 // ---------------- three.js scene ----------------
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0d1424);
+scene.background = null; // transparent — the CSS gradient of body shows through
 
-const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-camera.position.set(4.8, 4.4, 6.4);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(5.5, 4.4, 6.9);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 viewportEl.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
-controls.minDistance = 4;
-controls.maxDistance = 20;
+controls.enablePan = false;
+controls.minDistance = 2.6;
+controls.maxDistance = 11;
+controls.minPolarAngle = 0;
+controls.maxPolarAngle = Math.PI;
+controls.target.set(0, -0.05, 0);
 
-// lighting
-scene.add(new THREE.HemisphereLight(0xdde6ff, 0x1c2333, 0.9));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-sun.position.set(5, 9, 6);
+// lighting (matches tmp/index.html reference)
+scene.add(new THREE.HemisphereLight(0xffffff, 0x3a4152, 0.95));
+const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+sun.position.set(4.5, 6.5, 3.5);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.left = -5; sun.shadow.camera.right = 5;
-sun.shadow.camera.top = 5; sun.shadow.camera.bottom = -5;
-sun.shadow.camera.near = 1; sun.shadow.camera.far = 25;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -3.2; sun.shadow.camera.right = 3.2;
+sun.shadow.camera.top = 3.2; sun.shadow.camera.bottom = -3.2;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 18;
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.02;
 scene.add(sun);
+
+const rim = new THREE.DirectionalLight(0xa8c0ff, 0.5);
+rim.position.set(-5, 3, -4);
+scene.add(rim);
+
+const fill = new THREE.DirectionalLight(0xffd76a, 1.256);
+fill.position.set(0, -5, 0);
+scene.add(fill);
 
 // soft ground shadow catcher
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(40, 40),
-  new THREE.ShadowMaterial({ opacity: 0.28 })
+  new THREE.CircleGeometry(5.2, 64),
+  new THREE.ShadowMaterial({ opacity: 0.32 })
 );
 ground.rotation.x = -Math.PI / 2;
-ground.position.y = -1.9;
+ground.position.y = -1.32;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// cube construction
+// cube construction (matches tmp/index.html reference)
 const SPACING = 1.0;
-const cubieGeo = new RoundedBoxGeometry(0.96, 0.96, 0.96, 3, 0.07);
-const cubieMat = new THREE.MeshStandardMaterial({ color: 0x14141c, roughness: 0.42, metalness: 0.25 });
-const stickerGeo = new RoundedBoxGeometry(0.78, 0.78, 0.1, 2, 0.045);
+const cubeGroup = new THREE.Group();
+cubeGroup.position.set(0, 0.12, 0);
+cubeGroup.scale.setScalar(0.75);
+scene.add(cubeGroup);
+const cubieGeo = new RoundedBoxGeometry(0.92, 0.92, 0.92, 3, 0.055);
+const cubieMat = new THREE.MeshStandardMaterial({ color: 0x15171d, roughness: 0.52, metalness: 0.18 });
+const stickerGeo = new RoundedBoxGeometry(0.828, 0.828, 0.0425, 2, 0.02);
 const stickerMats = {};
 for (const letter of Object.keys(CORE.FACE_COLORS)) {
   stickerMats[letter] = new THREE.MeshStandardMaterial({
-    color: CORE.FACE_COLORS[letter], roughness: 0.28, metalness: 0.05
+    color: CORE.FACE_COLORS[letter], roughness: 0.30, metalness: 0.06
   });
 }
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
 const cubieMeshes = [];
 
 function buildCubeFromFacelets(str) {
-  for (const m of cubieMeshes) scene.remove(m);
+  for (const m of cubieMeshes) cubeGroup.remove(m);
   cubieMeshes.length = 0;
   const cubies = CORE.faceletsToCubies(str);
   for (const cu of cubies) {
@@ -483,11 +560,11 @@ function buildCubeFromFacelets(str) {
       const s = new THREE.Mesh(stickerGeo, stickerMats[cu.stickers[key]]);
       const d = CORE.DIR_VEC[key];
       s.quaternion.setFromUnitVectors(Z_AXIS, new THREE.Vector3(d.x, d.y, d.z));
-      s.position.set(d.x * 0.48, d.y * 0.48, d.z * 0.48);
+      s.position.set(d.x * 0.4725, d.y * 0.4725, d.z * 0.4725);
       s.receiveShadow = true;
       mesh.add(s);
     }
-    scene.add(mesh);
+    cubeGroup.add(mesh);
     cubieMeshes.push(mesh);
   }
 }
@@ -508,7 +585,7 @@ function animateMove(token) {
       const layerMeshes = cubieMeshes.filter((m) => m.userData.g[axis] === layerVal);
 
       pivot = new THREE.Group();
-      scene.add(pivot);
+      cubeGroup.add(pivot);
       layerMeshes.forEach((m) => pivot.attach(m));
 
       const dur = Math.max(60, BASE_TURN_MS / speed);
@@ -520,7 +597,7 @@ function animateMove(token) {
       // is error recovery — meshes keep their ORIGINAL transforms.
       function snapMeshes(rotated) {
         for (const m of layerMeshes) {
-          scene.attach(m); // detach from pivot regardless of current transform
+          cubeGroup.attach(m); // detach from pivot regardless of current transform
           const g = rotated ? CORE.rotateGrid(m.userData.g, face, turns) : m.userData.g;
           if (rotated) {
             m.userData.g = g;
@@ -542,7 +619,7 @@ function animateMove(token) {
           }
           // snap back to the grid with EXACT transforms — zero drift
           snapMeshes(true);
-          scene.remove(pivot);
+          cubeGroup.remove(pivot);
           pivot = null;
           // logical state advances ONLY after the animation completes, so a
           // rejected animation can never leave cube state ahead of the move log
@@ -552,7 +629,7 @@ function animateMove(token) {
         } catch (err) {
           // always restore cubies to the scene root, even if the frame throws
           try { snapMeshes(false); } catch (e) { console.error(e); }
-          if (pivot) { scene.remove(pivot); pivot = null; }
+          if (pivot) { cubeGroup.remove(pivot); pivot = null; }
           reject(err);
         }
       }
@@ -574,6 +651,13 @@ function makeLogButton(tok, i) {
 
 function renderFooterLog() {
   footerLog.innerHTML = '';
+  if (moveLog.length === 0) {
+    const span = document.createElement('span');
+    span.className = 'log-placeholder';
+    span.textContent = 'No moves yet. Use buttons or 6 face keys to turn face (CW), Shift+key (CCW), Alt+key (180°).';
+    footerLog.appendChild(span);
+    return;
+  }
   moveLog.forEach((tok, i) => footerLog.appendChild(makeLogButton(tok, i)));
 }
 
@@ -596,9 +680,9 @@ function renderRightLog() {
 function renderLog() {
   renderFooterLog();
   renderRightLog();
-  const idx = cursor + '/' + moveLog.length;
+  const idx = moveLog.length === 0 ? '0 moves' : (cursor + '/' + moveLog.length + ' moves');
   document.querySelectorAll('.logidx').forEach((el) => (el.textContent = idx));
-  moveCount.textContent = 'Moves: ' + moveLog.length;
+  moveCount.textContent = String(moveLog.length);
   updateControls();
 }
 
@@ -707,15 +791,15 @@ function doReset() {
 const faceKeysEl = $('faceKeys');
 for (const face of ['U', 'D', 'L', 'R', 'F', 'B']) {
   const defs = [
-    { turns: 1, label: face, cls: 'bg-neutral-700 hover:bg-neutral-600' },
-    { turns: -1, label: face + "'", cls: 'bg-neutral-700 hover:bg-neutral-600' },
-    { turns: 2, label: face + '2', cls: 'bg-blue-600 hover:bg-blue-500' } // HALF: blue
+    { turns: 1, label: face, cls: 'bg-[#232d47] border-white/[0.06]' },
+    { turns: -1, label: face + "'", cls: 'bg-[#232d47] border-white/[0.06]' },
+    { turns: 2, label: face + '2', cls: 'bg-[#1d64a8] border-white/[0.14]' } // HALF
   ];
   for (const d of defs) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = d.label;
-    b.className = 'fkey rounded text-xs font-semibold min-h-[22px] text-white select-none ' + d.cls;
+    b.className = 'fkey rounded-[12px] h-7 text-xs font-normal text-[#f1f5f9] select-none border ' + d.cls;
     // a press only counts while the pointer stays on the key: dragging off
     // un-depresses, and dragging back on + releasing must NOT fire a move
     let pressedByPointer = false;
@@ -739,11 +823,18 @@ btnSolve.addEventListener('click', doSolve);
 btnStepBack.addEventListener('click', stepBack);
 btnStepFwd.addEventListener('click', stepForward);
 btnReset.addEventListener('click', doReset);
+// paint the slider track: blue fill up to the thumb, dark after it
+function paintSpeedSlider() {
+  const p = ((speed - 0.3) / (3 - 0.3)) * 100;
+  speedInput.style.background =
+    'linear-gradient(to right, #38bdf8 0%, #38bdf8 ' + p + '%, #1e242f ' + p + '%, #1e242f 100%)';
+}
 speedInput.addEventListener('input', () => {
   speed = parseFloat(speedInput.value);
-  // slider step is 0.05 — show up to 2 decimals (trimmed) so display matches value
-  speedVal.textContent = speed.toFixed(2).replace(/\.?0+$/, '') + 'x';
+  speedVal.textContent = speed.toFixed(1) + '\u00d7';
+  paintSpeedSlider();
 });
+paintSpeedSlider();
 
 // drawer toggle
 drawerTab.addEventListener('click', () => drawer.classList.toggle('hidden'));
