@@ -181,7 +181,7 @@
         <section class="flex-1 min-h-0 bg-[rgba(17,23,36,0.85)] border border-white/[0.07] rounded-[16px] p-[10px] shadow-[0_6px_24px_rgba(0,0,0,0.35)]">
           <div class="flex items-center justify-between mb-2">
             <label for="speed" class="text-[0.6rem] font-bold uppercase tracking-[0.06em] text-slate-200 whitespace-nowrap">Animation Speed</label>
-            <span id="speedVal" class="text-[0.7rem] font-mono text-[#8a93a8]">1.0&times;</span>
+            <span id="speedVal" class="text-[0.7rem] font-mono text-[#38bdf8]">1.0&times;</span>
           </div>
           <input id="speed" type="range" min="0.3" max="3" step="0.1" value="1">
           <div class="flex justify-between text-[0.65rem] text-[#6b7280] mt-1">
@@ -717,8 +717,8 @@ function renderRightLog() {
 function renderLog() {
   renderFooterLog();
   renderRightLog();
-  const idx = moveLog.length === 0 ? '0 moves' : (cursor + '/' + moveLog.length + ' moves');
-  document.querySelectorAll('.logidx').forEach((el) => (el.textContent = idx));
+  const idx = moveLog.length === 0 ? '0 <b>moves</b>' : (cursor + '/' + moveLog.length + ' <b>moves</b>');
+  document.querySelectorAll('.logidx').forEach((el) => (el.innerHTML = idx)); // values are numbers, safe
   moveCount.textContent = String(moveLog.length);
   updateControls();
 }
