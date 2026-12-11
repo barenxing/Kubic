@@ -63,6 +63,33 @@
     user-select: none; -webkit-user-select: none;
   }
 
+  /* hint toaster — centered over the 3D viewport (ported from tmp/index.html) */
+  .hint-panel {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 50;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .hint-panel-inner {
+    max-width: calc(100vw - 16px);
+    font-size: clamp(13px, 4.8vw, 20px);
+    font-weight: 600;
+    color: #e7eaf2;
+    background: rgba(13,16,24,0.85);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    padding: 8px 26px;
+    white-space: nowrap;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  @media (max-width: 480px) {
+    .hint-panel-inner { font-size: 13px; padding: 6px 12px; border-radius: 10px; }
+  }
+  .hint-panel.hint-hidden { opacity: 0; }
+
   .fkey { touch-action: none; user-select: none; -webkit-user-select: none; transition: transform 0.08s, background 0.12s, border-color 0.12s, box-shadow 0.12s; }
   .fkey.pressed { border-color: #6ea8ff; transform: scale(0.96); }
 
@@ -207,7 +234,10 @@
     </div>
 
     <!-- center 3D viewport -->
-    <div id="viewport3d" class="flex-1 min-w-0 relative"></div>
+    <div id="viewport3d" class="flex-1 min-w-0 relative">
+      <!-- hint toaster: shown on load, dismissed on the first click or key press -->
+      <div id="hintPanel" class="hint-panel"><div class="hint-panel-inner">Drag to orbit &middot; Scroll to zoom</div></div>
+    </div>
 
     <!-- right panel: vertical move log card, 4px inset from the stage's right edge
          (shown when footer hidden). One meta column: MOVE LOG top / vps middle / # moves bottom. -->
@@ -937,11 +967,26 @@ function drawerOnResize() {
 }
 drawerTab.addEventListener('click', () => drawer.classList.toggle('hidden'));
 
+// === first-interaction dismissal (hint toaster + top banner) ===
+// Both transient overlays are handled by one handler, with separate conditions:
+// - hint toaster: ALWAYS dismissed on the first pointer/key event
+// - top banner:   only when the viewport is shorter than 720px (applied in applyLayout)
+const hintPanel = $('hintPanel');
+let hintDismissed = false;
+function dismissHint() {
+  if (!hintPanel || hintPanel.classList.contains('hint-hidden')) return;
+  hintPanel.classList.add('hint-hidden');
+  setTimeout(() => { hintPanel.style.display = 'none'; }, 300); // after the fade-out
+}
+
 // ---------------- layout & resize ----------------
 function onFirstInteraction() {
-  if (bannerDismissed) return;
-  bannerDismissed = true;
+  if (!bannerDismissed) bannerDismissed = true;        // banner: hidden only when vh < 720 (applyLayout)
+  if (!hintDismissed) { hintDismissed = true; dismissHint(); } // hint: always
   applyLayout();
+  // nothing left to dismiss — detach
+  window.removeEventListener('pointerdown', onFirstInteraction);
+  window.removeEventListener('keydown', onFirstInteraction);
 }
 window.addEventListener('pointerdown', onFirstInteraction);
 window.addEventListener('keydown', onFirstInteraction);
