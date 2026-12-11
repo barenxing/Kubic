@@ -84,11 +84,12 @@
     text-align: center;
   }
 
-  /* custom speed slider: #38bdf8 fill, 20px white thumb (matches tmp/index.html) */
+  /* custom speed slider: blue→violet gradient track, 20px white thumb */
   #speed {
     -webkit-appearance: none; appearance: none;
     width: 100%; height: 6px; border-radius: 999px;
-    background: #1e242f; outline: none; cursor: pointer;
+    background: linear-gradient(to right, #3b82f6, #8b5cf6);
+    outline: none; cursor: pointer;
   }
   #speed::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none;
@@ -106,7 +107,7 @@
   .ctl:not(:disabled):hover { transform: translateY(-1px); background-color: #252e40; }
   .ctl:not(:disabled):active { transform: translateY(0) scale(0.98); }
   .ctl-accent:not(:disabled):hover { background-color: #47b0f0; }
-  .ctl-accent:not(:disabled):active { background-color: #2f8fd0; }
+  .ctl-accent:not(:disabled):active { background-color: #1d64a8; }
   .ctl-green:not(:disabled):hover { background-color: #45d48a; }
   .ctl-green:not(:disabled):active { background-color: #2bad6a; }
   .ctl-danger:not(:disabled):hover { background-color: #f55c5c; }
@@ -176,14 +177,14 @@
           <div class="h-px bg-white/[0.10] my-[5px_6px]" aria-hidden="true"></div>
           <div class="flex flex-col gap-2">
             <div class="grid grid-cols-2 gap-2">
-              <button id="btnScramble" class="ctl ctl-accent h-[38px] px-2 rounded-[14px] border border-white/[0.16] bg-[#38a1e8] text-[0.72rem] font-bold text-white whitespace-nowrap">Scramble</button>
-              <button id="btnSolve"    class="ctl ctl-green h-[38px] px-2 rounded-[14px] border border-white/[0.16] bg-[#34c47c] text-[0.72rem] font-bold text-white whitespace-nowrap">Solve</button>
+              <button id="btnScramble" class="ctl ctl-accent h-[38px] px-2 rounded-[14px] border border-white/[0.14] bg-[#1d64a8] text-[0.72rem] font-bold text-white whitespace-nowrap">Scramble</button>
+              <button id="btnSolve"    class="ctl ctl-green h-[38px] px-2 rounded-[14px] border border-white/[0.14] bg-[#34c47c] text-[0.72rem] font-bold text-white whitespace-nowrap">Solve</button>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <button id="btnStepBack" class="ctl h-9 px-2 rounded-[14px] border border-white/[0.06] bg-[#1c2333] text-[0.72rem] font-bold text-[#8a93a8] whitespace-nowrap">&larr; Step</button>
-              <button id="btnStepFwd"  class="ctl h-9 px-2 rounded-[14px] border border-white/[0.06] bg-[#1c2333] text-[0.72rem] font-bold text-[#8a93a8] whitespace-nowrap">Step &rarr;</button>
+              <button id="btnStepBack" class="ctl h-9 px-2 rounded-[14px] border border-white/[0.14] bg-[#1c2333] text-[0.72rem] font-bold text-[#8a93a8] whitespace-nowrap">&larr; Step</button>
+              <button id="btnStepFwd"  class="ctl h-9 px-2 rounded-[14px] border border-white/[0.14] bg-[#1c2333] text-[0.72rem] font-bold text-[#8a93a8] whitespace-nowrap">Step &rarr;</button>
             </div>
-            <button id="btnReset" class="ctl ctl-danger h-[38px] px-2 rounded-[14px] border border-white/[0.16] bg-[#ef4444] text-[0.72rem] font-bold text-white whitespace-nowrap">Reset</button>
+            <button id="btnReset" class="ctl ctl-danger h-[38px] px-2 rounded-[14px] border border-white/[0.14] bg-[#ef4444] text-[0.72rem] font-bold text-white whitespace-nowrap">Reset</button>
           </div>
         </section>
       </div>
@@ -851,18 +852,10 @@ btnSolve.addEventListener('click', doSolve);
 btnStepBack.addEventListener('click', stepBack);
 btnStepFwd.addEventListener('click', stepForward);
 btnReset.addEventListener('click', doReset);
-// paint the slider track: blue fill up to the thumb, dark after it
-function paintSpeedSlider() {
-  const p = ((speed - 0.3) / (3 - 0.3)) * 100;
-  speedInput.style.background =
-    'linear-gradient(to right, #38bdf8 0%, #38bdf8 ' + p + '%, #1e242f ' + p + '%, #1e242f 100%)';
-}
 speedInput.addEventListener('input', () => {
   speed = parseFloat(speedInput.value);
   speedVal.textContent = speed.toFixed(1) + '\u00d7';
-  paintSpeedSlider();
 });
-paintSpeedSlider();
 
 // drawer toggle
 drawerTab.addEventListener('click', () => drawer.classList.toggle('hidden'));
