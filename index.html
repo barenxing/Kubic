@@ -785,9 +785,8 @@ async function stepForward() {
 async function seekTo(target) {
   target = Math.max(0, Math.min(moveLog.length, target));
   await runBusy(async () => {
-    while (cursor < target) { await animateMove(moveLog[cursor]); cursor++; }
-    while (cursor > target) { await animateMove(CORE.inverseToken(moveLog[cursor - 1])); cursor--; }
-    renderLog();
+    while (cursor < target) { await animateMove(moveLog[cursor]); cursor++; renderLog(); }
+    while (cursor > target) { await animateMove(CORE.inverseToken(moveLog[cursor - 1])); cursor--; renderLog(); }
   }, 'Turning...');
 }
 
