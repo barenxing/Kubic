@@ -90,6 +90,32 @@
   }
   .hint-panel.hint-hidden { opacity: 0; }
 
+  /* toast — transient message (e.g. max moves reached), centered over the 3D viewport */
+  #toast {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) translateY(-8px);
+    padding: 8px 18px;
+    background: rgba(13,16,24,0.85);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    color: #f1f5f9;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  #toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(0);
+  }
+
   .fkey { touch-action: none; user-select: none; -webkit-user-select: none; transition: transform 0.08s, background 0.12s, border-color 0.12s, box-shadow 0.12s; }
   .fkey.pressed { border-color: #6ea8ff; transform: scale(0.96); }
 
@@ -237,6 +263,8 @@
     <div id="viewport3d" class="flex-1 min-w-0 relative">
       <!-- hint toaster: shown on load, dismissed on the first click or key press -->
       <div id="hintPanel" class="hint-panel"><div class="hint-panel-inner">Drag to orbit &middot; Scroll to zoom</div></div>
+      <!-- toast: transient message (e.g. max-moves limit reached) -->
+      <div id="toast" role="status" aria-live="polite"></div>
     </div>
 
     <!-- right panel: vertical move log card, 4px inset from the stage's right edge
@@ -502,6 +530,9 @@ const MIN_W = 390, MIN_H = 316;
 const LOG_BTN_W = 24, LOG_BTN_H = 24, LOG_GAP = 2;
 const BASE_TURN_MS = 320;
 
+// Max moves allowed in the log / applied steps — change here to retune
+const MAX_MOVES = 44;
+
 // ---------------- application state ----------------
 let cube = new Cube();                    // cubejs state (source of truth)
 let stateStr = CORE.SOLVED_FACELETS;      // facelet string
@@ -523,6 +554,17 @@ function setStatus(s) {
   statusDot.style.backgroundColor = STATUS_COLORS[s] || '#64748b';
 }
 function idleStatus() { return cube.isSolved() ? 'Solved' : 'Scrambled'; }
+
+// Toast — transient message: visible for 1.0s then fades out
+const toastEl = $('toast');
+let toastTimer = null;
+function showToast(message) {
+  if (!toastEl) return;
+  toastEl.textContent = message;
+  toastEl.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 1000);
+}
 
 // ---------------- three.js scene ----------------
 const scene = new THREE.Scene();
@@ -773,8 +815,9 @@ async function runBusy(fn, busyStatus) {
   setStatus(busyStatus);
   updateControls();
   try {
-    await fn();
-    if (statusText.textContent !== 'Error!') setStatus(idleStatus());
+    // fn may return a final status to display when it finishes (e.g. 'Unable to solve')
+    const finalStatus = await fn();
+    if (finalStatus || statusText.textContent !== 'Error!') setStatus(finalStatus || idleStatus());
   } catch (err) {
     console.error(err);
     setStatus('Error!');
@@ -784,6 +827,10 @@ async function runBusy(fn, busyStatus) {
 }
 
 async function faceMove(face, turns) {
+  if (cursor >= MAX_MOVES) {
+    showToast('Maximum step limit (' + MAX_MOVES + ') reached.');
+    return;
+  }
   const tok = CORE.makeToken(face, turns);
   await runBusy(async () => {
     await animateMove(tok);
@@ -804,6 +851,7 @@ async function stepBack() {
 }
 
 async function stepForward() {
+  if (cursor >= MAX_MOVES) { showToast('Maximum step limit (' + MAX_MOVES + ') reached.'); return; }
   if (cursor >= moveLog.length) return; // keyboard shortcut can bypass the disabled button
   await runBusy(async () => {
     await animateMove(moveLog[cursor]);
@@ -814,6 +862,10 @@ async function stepForward() {
 
 async function seekTo(target) {
   target = Math.max(0, Math.min(moveLog.length, target));
+  if (target > MAX_MOVES) {
+    showToast('Maximum step limit (' + MAX_MOVES + ') reached.');
+    target = MAX_MOVES;
+  }
   await runBusy(async () => {
     while (cursor < target) { await animateMove(moveLog[cursor]); cursor++; renderLog(); }
     while (cursor > target) { await animateMove(CORE.inverseToken(moveLog[cursor - 1])); cursor--; renderLog(); }
@@ -837,6 +889,10 @@ async function doSolve() {
   await runBusy(async () => {
     closeDrawer(); // closes on start and stays closed after the animation ends
     const tokens = CORE.solveFacelets(stateStr); // cubejs solver — no reverse solver
+    if (tokens.length > MAX_MOVES) {
+      showToast('unable to solve within ' + MAX_MOVES + ' steps');
+      return 'Unable to solve';
+    }
     moveLog = tokens;       // log cleared & fully repopulated BEFORE animation
     cursor = 0;
     renderLog();
