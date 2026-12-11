@@ -764,6 +764,7 @@ async function faceMove(face, turns) {
 }
 
 async function stepBack() {
+  if (cursor <= 0) return; // keyboard shortcut can bypass the disabled button
   await runBusy(async () => {
     const inv = CORE.inverseToken(moveLog[cursor - 1]);
     await animateMove(inv);
@@ -773,6 +774,7 @@ async function stepBack() {
 }
 
 async function stepForward() {
+  if (cursor >= moveLog.length) return; // keyboard shortcut can bypass the disabled button
   await runBusy(async () => {
     await animateMove(moveLog[cursor]);
     cursor++;
@@ -856,10 +858,13 @@ for (const face of ['U', 'D', 'L', 'R', 'F', 'B']) {
   }
 }
 
-// ---------------- face-key shortcuts: U D L R F B (CW) / Shift+key (CCW) / Alt+key (180°) ----------------
+// ---------------- keyboard shortcuts ----------------
 // Match on the PHYSICAL key (e.code) so Option+letter on macOS — which produces a
-// special character (Option+U => "µ", Option+B => "ƀ", ...) instead of the letter —
-// still maps to the right face. e.altKey is set whenever Option is held.
+// special character (Option+U => "µ", Option+S => "ş", ...) instead of the letter —
+// still maps to the right key. e.altKey is set whenever Option is held.
+// Face keys: U D L R F B (CW) / Shift+key (CCW) / Alt+key (180°)
+// Controls:  S = Scramble, Alt+S = Solve, 0 = Reset, ArrowRight = step forward,
+//            ArrowLeft = step backward, C = toggle control panel (both layouts)
 function flashFaceButton(face, turns) {
   const btn = faceKeysEl.querySelector('.fkey[data-face="' + face + '"][data-turns="' + turns + '"]');
   if (!btn) return;
@@ -873,13 +878,30 @@ document.addEventListener('keydown', (e) => {
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
   // leave Cmd/Ctrl shortcuts (Cmd+U, Ctrl+U, ...) to the browser
   if (e.ctrlKey || e.metaKey) return;
+  const code = e.code || '';
+  // C toggles the control drawer — UI only, so it works even while a turn is animating
+  if (code === 'KeyC' && !e.altKey && !e.shiftKey) {
+    e.preventDefault();
+    drawer.classList.toggle('hidden');
+    return;
+  }
   if (busy) return;
-  const face = (e.code || '').replace(/^Key/, '') || e.key.toUpperCase();
-  if (!['U', 'D', 'L', 'R', 'F', 'B'].includes(face)) return;
-  e.preventDefault();
-  const turns = e.altKey ? 2 : (e.shiftKey ? -1 : 1);
-  flashFaceButton(face, turns);
-  faceMove(face, turns);
+  const face = code.replace(/^Key/, '') || e.key.toUpperCase();
+  if (['U', 'D', 'L', 'R', 'F', 'B'].includes(face)) {
+    e.preventDefault();
+    const turns = e.altKey ? 2 : (e.shiftKey ? -1 : 1);
+    flashFaceButton(face, turns);
+    faceMove(face, turns);
+    return;
+  }
+  if (code === 'KeyS' && !e.shiftKey) {
+    e.preventDefault();
+    (e.altKey ? doSolve : doScramble)(); // Alt+S = Solve (macOS Option+S => "ş", matched via e.code)
+    return;
+  }
+  if (code === 'Digit0' || code === 'Numpad0') { e.preventDefault(); doReset(); return; }
+  if (code === 'ArrowRight') { e.preventDefault(); stepForward(); return; }
+  if (code === 'ArrowLeft') { e.preventDefault(); stepBack(); return; }
 });
 
 // ---------------- section-2 buttons (click events) ----------------
