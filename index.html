@@ -1104,8 +1104,9 @@ speedInput.addEventListener('input', () => {
 // - on load: closed when the viewport width < 650px or height < 342px
 //   (below 342 the single panel can't fit with the designed 8px gaps and
 //   its content clips under the tab strip — see DRAWER_SHORT_H)
-// - auto-close when a resize crosses 650px downward (a manual open is
-//   respected: resizes that stay narrow don't close it again)
+// - auto-close when a resize crosses 650px downward or 342px downward (a
+//   manual open is respected: resizes that stay on one side don't close it
+//   again)
 // - tab click / C key toggle it; a manual open stays open until the next
 //   close trigger (another toggle, a narrow crossing, or scramble/solve)
 // - scramble/solve close it on start and it stays closed afterwards
@@ -1120,6 +1121,7 @@ const DRAWER_NARROW_W = 650;
 // + 16 gaps + 276 natural drawer height (low-height mode).
 const DRAWER_SHORT_H = 342;
 let drawerNarrowSeen = null; // null = before the first layout pass
+let drawerShortSeen = null;  // null = before the first layout pass
 // Tab arrows: closed = ▶ (drawer slides open to the right), open = ◀ (slides closed to the left)
 const drawerTabArrows = drawerTab.querySelectorAll('span');
 function syncDrawerTab() {
@@ -1142,13 +1144,16 @@ function setDrawerHidden(hidden) {
 function closeDrawer() { setDrawerHidden(true); }
 function drawerOnResize() {
   const narrow = window.innerWidth < DRAWER_NARROW_W;
+  const short = window.innerHeight < DRAWER_SHORT_H;
   if (drawerNarrowSeen === null) {
     // load: start closed when narrow, or when too short for the drawer content
-    if (narrow || window.innerHeight < DRAWER_SHORT_H) closeDrawer();
-  } else if (narrow && !drawerNarrowSeen) {
-    closeDrawer();                       // wide -> narrow crossing: auto-close
+    if (narrow || short) closeDrawer();
+  } else {
+    if (narrow && !drawerNarrowSeen) closeDrawer(); // wide -> narrow crossing: auto-close
+    if (short && !drawerShortSeen) closeDrawer();   // tall -> short crossing: auto-close
   }
   drawerNarrowSeen = narrow;
+  drawerShortSeen = short;
 }
 drawerTab.addEventListener('click', () => setDrawerHidden(!drawer.classList.contains('hidden')));
 
