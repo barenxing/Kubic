@@ -84,6 +84,18 @@
   }
   .hint-panel.hint-hidden { opacity: 0; }
 
+  /* help overlay (? / H): font scales with the viewport like the hint
+     toaster; rows are a key/description grid that wraps instead of
+     scrolling horizontally */
+  #helpPanel { font-size: clamp(12px, 2.6vw, 16px); }
+  .help-row { display: grid; grid-template-columns: auto 1fr; gap: 0.15em 0.9em; align-items: baseline; }
+  .help-key {
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.92em; color: #fbbf24;
+  }
+  .help-desc { min-width: 0; overflow-wrap: anywhere; color: #c6cddc; }
+
   /* toast — transient message (e.g. max moves reached), centered over the 3D viewport */
   #toast {
     position: absolute;
@@ -345,6 +357,46 @@
       <div id="footerLog" class="flex flex-wrap gap-x-1 gap-y-[3px] items-center justify-center overflow-y-auto min-h-0"></div>
     </div>
   </footer>
+
+  <!-- help overlay (? / H): modal list of shortcuts, centered in the stage;
+       vertical scroll only (no horizontal scroll); translucent like the hint -->
+  <div id="helpOverlay" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-[rgba(10,15,26,0.5)]"
+       role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <div id="helpPanel" class="w-full max-w-[560px] max-h-full overflow-y-auto overflow-x-hidden rounded-[14px] border border-white/[0.14] bg-[rgba(13,16,24,0.85)] p-4 text-[#e7eaf2] shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
+      <div class="flex items-center justify-between gap-3 pb-2 mb-3 border-b border-white/[0.08]">
+        <h2 class="text-[1.05em] font-bold uppercase tracking-[0.1em]">Keyboard shortcuts</h2>
+        <button id="helpClose" type="button" aria-label="Close help"
+                class="ctl flex-none h-7 w-7 rounded-[9px] border border-white/[0.12] bg-[#1c2333] font-bold text-[#8a93a8] hover:bg-[#252e40]">&times;</button>
+      </div>
+      <div class="flex flex-col gap-3">
+        <section class="flex flex-col gap-1">
+          <h3 class="text-[0.72em] font-bold uppercase tracking-[0.12em] text-[#9aa3b8]">Cube moves</h3>
+          <div class="help-row"><span class="help-key">U D L R F B</span><span class="help-desc">Turn that face clockwise</span></div>
+          <div class="help-row"><span class="help-key">Shift + key</span><span class="help-desc">Turn that face counter-clockwise</span></div>
+          <div class="help-row"><span class="help-key">Alt + key</span><span class="help-desc">Turn that face 180&deg;</span></div>
+        </section>
+        <section class="flex flex-col gap-1">
+          <h3 class="text-[0.72em] font-bold uppercase tracking-[0.12em] text-[#9aa3b8]">Controls</h3>
+          <div class="help-row"><span class="help-key">S</span><span class="help-desc">Scramble</span></div>
+          <div class="help-row"><span class="help-key">Alt + S</span><span class="help-desc">Solve</span></div>
+          <div class="help-row"><span class="help-key">0</span><span class="help-desc">Reset</span></div>
+          <div class="help-row"><span class="help-key">&larr; / &rarr;</span><span class="help-desc">Step backward / forward</span></div>
+        </section>
+        <section class="flex flex-col gap-1">
+          <h3 class="text-[0.72em] font-bold uppercase tracking-[0.12em] text-[#9aa3b8]">Panels</h3>
+          <div class="help-row"><span class="help-key">C</span><span class="help-desc">Toggle the control drawer</span></div>
+          <div class="help-row"><span class="help-key">1 / 2</span><span class="help-desc">Toggle the drawer; in short viewports also select the shown panel (same key twice in a row closes it)</span></div>
+          <div class="help-row"><span class="help-key">? / H</span><span class="help-desc">Toggle this help</span></div>
+        </section>
+        <section class="flex flex-col gap-1">
+          <h3 class="text-[0.72em] font-bold uppercase tracking-[0.12em] text-[#9aa3b8]">Display</h3>
+          <div class="help-row"><span class="help-key">K</span><span class="help-desc">Toggle the top banner</span></div>
+          <div class="help-row"><span class="help-key">V</span><span class="help-desc">Toggle the viewport size readout (debug)</span></div>
+        </section>
+      </div>
+      <p class="mt-3 text-[0.72em] text-[#5b6a82]">Press ? or H again, or Esc, to close.</p>
+    </div>
+  </div>
 </div>
 
 <!-- ============ viewport-too-small message ============ -->
@@ -1024,6 +1076,7 @@ for (const face of ['U', 'D', 'L', 'R', 'F', 'B']) {
 // Controls:  S = Scramble, Alt+S = Solve, 0 = Reset, ArrowRight = step forward,
 //            ArrowLeft = step backward, C = toggle control panel (both layouts),
 //            K = toggle top banner (any resolution above the minimum size),
+//            ?, H = toggle the help overlay (Esc closes it),
 //            1/2 = toggle the drawer like C, and in low-height mode also
 //            select the panel (same key twice in a row closes it),
 //            V = toggle vp size display (debug; hidden by default; the MOVE
@@ -1037,6 +1090,21 @@ function flashFaceButton(face, turns) {
 document.addEventListener('keydown', (e) => {
   const target = e.target;
   const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+  // help overlay: modal and first in line — ? / H toggle it, Esc closes it.
+  // Ctrl/Cmd combos stay with the browser (Cmd+H never opens help), and
+  // while the overlay is open the other shortcuts are paused.
+  if (!helpOverlay.classList.contains('hidden')) {
+    if (!e.ctrlKey && !e.metaKey && (e.code === 'Escape' || e.code === 'KeyH' || e.key === '?')) {
+      e.preventDefault();
+      setHelpOpen(false);
+    }
+    return;
+  }
+  if (!e.ctrlKey && !e.metaKey && (e.code === 'KeyH' || e.key === '?')) {
+    e.preventDefault();
+    setHelpOpen(true);
+    return;
+  }
   // don't hijack keys while a form field has focus (e.g. the speed slider)
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
   // leave Cmd/Ctrl shortcuts (Cmd+U, Ctrl+U, ...) to the browser
@@ -1111,6 +1179,14 @@ document.addEventListener('keydown', (e) => {
   if (code === 'ArrowRight') { e.preventDefault(); stepForward(); return; }
   if (code === 'ArrowLeft') { e.preventDefault(); stepBack(); return; }
 });
+
+// ---------------- help overlay (? / H) ----------------
+// Modal list of all shortcuts: ? / H toggles it, Esc / the × button / a click
+// on the backdrop closes it. While open the other shortcuts are paused.
+const helpOverlay = $('helpOverlay'), helpClose = $('helpClose');
+function setHelpOpen(open) { helpOverlay.classList.toggle('hidden', !open); }
+helpOverlay.addEventListener('click', (e) => { if (e.target === helpOverlay) setHelpOpen(false); });
+helpClose.addEventListener('click', () => setHelpOpen(false));
 
 // ---------------- section-2 buttons (click events) ----------------
 btnScramble.addEventListener('click', doScramble);
