@@ -1101,7 +1101,9 @@ speedInput.addEventListener('input', () => {
 });
 
 // ---------------- drawer open/close ----------------
-// - on load: closed when the viewport width < 650px
+// - on load: closed when the viewport width < 650px or height < 342px
+//   (below 342 the single panel can't fit with the designed 8px gaps and
+//   its content clips under the tab strip — see DRAWER_SHORT_H)
 // - auto-close when a resize crosses 650px downward (a manual open is
 //   respected: resizes that stay narrow don't close it again)
 // - tab click / C key toggle it; a manual open stays open until the next
@@ -1112,6 +1114,11 @@ speedInput.addEventListener('input', () => {
 //   the default), re-captured from the showing panel on close — see
 //   setDrawerHidden() and the low-height mode section below
 const DRAWER_NARROW_W = 650;
+// Below this viewport height the low-height drawer's single panel can't fit
+// with the designed 8px gaps (it shrinks and its content clips under the
+// tab strip), so the drawer starts closed on load instead. 342 = 50 banner
+// + 16 gaps + 276 natural drawer height (low-height mode).
+const DRAWER_SHORT_H = 342;
 let drawerNarrowSeen = null; // null = before the first layout pass
 // Tab arrows: closed = ▶ (drawer slides open to the right), open = ◀ (slides closed to the left)
 const drawerTabArrows = drawerTab.querySelectorAll('span');
@@ -1136,7 +1143,8 @@ function closeDrawer() { setDrawerHidden(true); }
 function drawerOnResize() {
   const narrow = window.innerWidth < DRAWER_NARROW_W;
   if (drawerNarrowSeen === null) {
-    if (narrow) closeDrawer();           // load: start closed when narrow
+    // load: start closed when narrow, or when too short for the drawer content
+    if (narrow || window.innerHeight < DRAWER_SHORT_H) closeDrawer();
   } else if (narrow && !drawerNarrowSeen) {
     closeDrawer();                       // wide -> narrow crossing: auto-close
   }
