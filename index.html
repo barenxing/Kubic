@@ -597,6 +597,10 @@ function toggleBanner() {
   // while the stage is visible (above the minimum supported viewport size)
   bannerManual = !bannerWrap.classList.contains('banner-hidden');
   bannerWrap.classList.toggle('banner-hidden', bannerManual);
+  // below 342px the banner and the drawer can't fit together: showing the
+  // banner hides the drawer (the reverse — opening the drawer hides the
+  // banner — is in setDrawerHidden and applyLayout)
+  if (!bannerManual && window.innerHeight < DRAWER_SHORT_H) closeDrawer();
 }
 
 const STATUS_COLORS = {
@@ -1114,6 +1118,8 @@ speedInput.addEventListener('input', () => {
 //   sticky lowHPanelChoice: restored on open (first open of a session gets
 //   the default), re-captured from the showing panel on close — see
 //   setDrawerHidden() and the low-height mode section below
+// - below 342px the banner and the drawer can't fit together: opening the
+//   drawer hides the banner, showing the banner (K) hides the drawer
 const DRAWER_NARROW_W = 650;
 // Below this viewport height the low-height drawer's single panel can't fit
 // with the designed 8px gaps (it shrinks and its content clips under the
@@ -1137,6 +1143,12 @@ function setDrawerHidden(hidden) {
   if (lowH) {
     if (hidden) lowHPanelChoice = activePanel;
     else { activePanel = lowHPanelChoice; renderPanelTabs(); }
+  }
+  // below 342px the banner and the drawer can't fit together: opening the
+  // drawer hides the banner immediately (applyLayout keeps it hidden while
+  // the drawer stays open; closing the drawer leaves the banner as-is)
+  if (!hidden && window.innerHeight < DRAWER_SHORT_H) {
+    bannerWrap.classList.toggle('banner-hidden', true);
   }
   drawer.classList.toggle('hidden', hidden);
   syncDrawerTab();
@@ -1216,10 +1228,14 @@ function applyLayout() {
       'Your viewport: w=' + vw + 'px, h=' + vh + 'px.';
     return;
   }
-  // banner: K-key manual override wins; otherwise always shown >= 720px,
-  // and below that hidden after the first interaction
+  // banner: below 342px the banner and the drawer can't fit together, so an
+  // open drawer hides the banner (showing the banner via K closes the drawer
+  // instead — see toggleBanner). Otherwise the K-key manual override wins;
+  // else always shown >= 720px and below that hidden after the first
+  // interaction.
+  const bannerAutoHidden = bannerManual !== null ? bannerManual : (vh < 720 && bannerDismissed);
   bannerWrap.classList.toggle('banner-hidden',
-    bannerManual !== null ? bannerManual : (vh < 720 && bannerDismissed));
+    (vh < DRAWER_SHORT_H && !drawer.classList.contains('hidden')) || bannerAutoHidden);
   // footer (>= 650px) vs right panel (< 650px)
   const footerVisible = vh >= 650;
   footer.classList.toggle('hidden', !footerVisible);
