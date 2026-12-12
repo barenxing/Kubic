@@ -120,7 +120,7 @@ Right-anchored, absolutely positioned so long content ("Scrambling..." + 2-digit
 ### Move log (two layouts, same renderer)
 - **Footer (horizontal)** — `#footerLog`, wrapping flex row of log buttons; log grows in height, scrolls only past the footer's 32vh cap. Placeholder text when empty: *"No moves yet. Use buttons or 6 face keys to turn face (CW), Shift+key (CCW), Alt+key (180°)."*
 - **Right panel (vertical)** — `#rightPanel`: columns grow rightward; column fill is computed from a real rendered probe button's height (`offsetHeight`), not the `LOG_BTN_H` constant. A rotated meta column shows move index / vps debug readout / "MOVE LOG" title.
-- Each log button: `click` seeks the cursor to that move (`seekTo(i+1)`). Styles: `.applied` (dim), `.current` (amber `#fbbf24`, glowing).
+- Each log button: `click` seeks the cursor to that move (`seekTo(i+1)`). Styles: `.applied` (dim), `.current` (amber `#fbbf24`, glowing). The `.current` highlight **leads the animation**: see "Highlight leads the animation" in §8.
 - Both layouts show an invisible **MOVE LOG title button** (`.mlog-btn`) that toggles the debug viewport-size (vps) readout, same as the **V** key.
 - Index readout (`.logidx`): `0 moves` when empty, else `cursor/length moves`.
 
@@ -192,6 +192,8 @@ cube     — cubejs state (source of truth)
 stateStr — current facelet string
 moveLog  — array of move tokens (history)
 cursor   — number of logged moves currently applied
+hl       — index of the move whose log button is lit while its animation is
+           in flight; null = idle, where the lit button is cursor-1
 busy     — true while any animation runs (disables move-generating controls)
 speed    — animation speed multiplier (0.3–3.0)
 MAX_MOVES = 44 — max entries in the log / applied steps
@@ -205,6 +207,8 @@ MAX_MOVES = 44 — max entries in the log / applied steps
 - **Scramble** (`doScramble`): closes drawer, generates 18–24 tokens, replaces the log up front (`cursor = 0`), animates each move advancing `cursor` per move so the highlight/step states are correct at the end.
 - **Solve** (`doSolve`): closes drawer, asks cubejs for the solution; if longer than `MAX_MOVES` → toast *"unable to solve within 44 steps"* + status **"Unable to solve"**; otherwise same log-replace + animate flow as scramble.
 - **Reset** (`doReset`): instant — new cube, rebuild meshes from the solved facelet string, clear log, status "Solved".
+
+**Highlight leads the animation:** before every `animateMove` call the code sets `hl` to the index of the move about to animate (and clears it to `null` afterwards, re-rendering from `cursor`), so the amber `.current` button is always the turn **in flight**: step forward lights its button as the turn starts; scramble/solve light each move before its animation; step-back and seek-backward keep the undone move lit through its inverse animation before receding to the last applied move. When idle (`hl = null`) the lit button is `cursor-1`, the last applied move. The move-count readout (`.logidx`, `N/M moves`) steps onto the same move via `setHl`, so while a turn is in flight the counter shows the in-flight move's position (e.g. `5/22`) and never disagrees with the lit button; when idle it shows the applied count.
 
 Busy-state wrapper `runBusy(fn, busyStatus)` sets the status, disables controls, awaits `fn()` (which may return a final status string, e.g. "Unable to solve"), then settles to `idleStatus()` (`Solved` if `cube.isSolved()`, else `Scrambled`) or `Error!`.
 
@@ -261,3 +265,4 @@ One shared handler on `pointerdown`/`keydown` (`onFirstInteraction`):
 - **Zero-drift animation:** logical cube state and the move log only advance after animations complete; snap-back uses exact grid transforms rather than accumulating pivot transforms.
 - **Responsive-first:** seven distinct layout regimes keyed off viewport width/height (316, 342, 520, 650, 720 px + the 390px width minimum), all funneled through `applyLayout()`.
 - **Debug affordances:** the vps readout and the MOVE LOG title button are intentionally invisible/hidden by default (toggle with `V`).
+- **Screenshot debug hook:** `?screenshot_debug=<1-based step>` freezes that move of a scramble/solve at its first frame past `t = 0.5` (~45° mid-turn), holding the pose still for deterministic screenshots (bare flag = step 5); the gallery's mid-scramble shots use it. `animateMove(token, moveIndex)` carries the index so the scramble/solve loops can flag their move; without the flag, nothing changes.

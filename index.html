@@ -637,11 +637,26 @@ const BASE_TURN_MS = 320;
 // Max moves allowed in the log / applied steps — change here to retune
 const MAX_MOVES = 44;
 
+// Debug hook for screenshots: ?screenshot_debug=<1-based step> freezes that
+// move of a scramble/solve mid-turn (first frame with t >= 0.5, ~45°) so the
+// pose holds still until a screenshot is taken — no timing races. Bare flag
+// (?screenshot_debug) = step 5. Without the flag nothing changes.
+const DEBUG_FREEZE = (() => {
+  const v = new URLSearchParams(location.search).get('screenshot_debug');
+  if (v === null) return null;
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) && n >= 1 ? n : 5;
+})();
+
 // ---------------- application state ----------------
 let cube = new Cube();                    // cubejs state (source of truth)
 let stateStr = CORE.SOLVED_FACELETS;      // facelet string
 let moveLog = [];                         // array of move tokens
 let cursor = 0;                           // number of logged moves applied
+// Index of the move whose log button is lit amber while its animation is in
+// flight — set BEFORE each animateMove so the highlight always corresponds to
+// the move being animated. null = idle, where the lit button is cursor-1.
+let hl = null;
 let busy = false;
 let speed = 1;
 let bannerDismissed = false;
@@ -786,7 +801,7 @@ function buildCubeFromFacelets(str) {
 let pivot = null;
 const easeInOutQuad = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
-function animateMove(token) {
+function animateMove(token, moveIndex = -1) {
   return new Promise((resolve, reject) => {
     try {
       const { face, turns } = CORE.parseMove(token);
@@ -826,6 +841,11 @@ function animateMove(token) {
         try {
           const t = Math.min(1, (now - start) / dur);
           pivot.quaternion.setFromAxisAngle(axisVec, angle * easeInOutQuad(t));
+          // ?screenshot_debug: hold the flagged move mid-turn; the pivot keeps
+          // the frozen quaternion and the promise stays pending by design
+          if (DEBUG_FREEZE !== null && moveIndex === DEBUG_FREEZE - 1 && t >= 0.5) {
+            return;
+          }
           if (t < 1) {
             requestAnimationFrame(frame);
             return;
@@ -856,10 +876,22 @@ function makeLogButton(tok, i) {
   const b = document.createElement('button');
   b.type = 'button';
   b.textContent = tok;
-  b.className = 'logbtn' + (i < cursor ? ' applied' : '') + (i === cursor - 1 ? ' current' : '');
+  b.dataset.i = String(i);
+  const cur = hl !== null ? hl : cursor - 1;
+  b.className = 'logbtn' + (i < cursor ? ' applied' : '') + (i === cur ? ' current' : '');
   b.title = 'Step cursor to this move';
   b.addEventListener('click', () => seekTo(i + 1));
   return b;
+}
+
+// Move the highlight onto move i (0-based) in place — both log layouts —
+// without a full rebuild: relights the amber "current" button AND steps the
+// move-count readout onto the same move (i+1/length), so the counter and the
+// lit button never disagree while a turn is in flight.
+function setHl(i) {
+  hl = i;
+  document.querySelectorAll('.logbtn').forEach((b) => b.classList.toggle('current', Number(b.dataset.i) === i));
+  document.querySelectorAll('.logidx').forEach((el) => (el.innerHTML = (i + 1) + '/' + moveLog.length + ' <b>moves</b>'));
 }
 
 function renderFooterLog() {
@@ -907,7 +939,10 @@ function renderRightLog() {
 function renderLog() {
   renderFooterLog();
   renderRightLog();
-  const idx = moveLog.length === 0 ? '0 <b>moves</b>' : (cursor + '/' + moveLog.length + ' <b>moves</b>');
+  // count = position of the lit move (idle: last applied = cursor; while a
+  // turn is in flight: the in-flight move, set by setHl)
+  const applied = hl !== null ? hl : cursor - 1;
+  const idx = moveLog.length === 0 ? '0 <b>moves</b>' : (applied + 1) + '/' + moveLog.length + ' <b>moves</b>';
   document.querySelectorAll('.logidx').forEach((el) => (el.innerHTML = idx)); // values are numbers, safe
   moveCount.textContent = String(moveLog.length);
   updateControls();
@@ -964,6 +999,7 @@ async function faceMove(face, turns) {
     await animateMove(tok);
     moveLog.push(tok);
     cursor++;
+    hl = null;
     renderLog();
   }, 'Turning...');
 }
@@ -972,7 +1008,9 @@ async function stepBack() {
   if (cursor <= 0) return; // keyboard shortcut can bypass the disabled button
   await runBusy(async () => {
     const inv = CORE.inverseToken(moveLog[cursor - 1]);
+    setHl(cursor - 1); // the undone move stays lit through its inverse animation
     await animateMove(inv);
+    hl = null;
     cursor--;               // move stays in the log to replay
     renderLog();
   }, 'Turning...');
@@ -982,7 +1020,9 @@ async function stepForward() {
   if (cursor >= MAX_MOVES) { showToast('Maximum step limit (' + MAX_MOVES + ') reached.'); return; }
   if (cursor >= moveLog.length) return; // keyboard shortcut can bypass the disabled button
   await runBusy(async () => {
+    setHl(cursor); // light the move before its animation starts
     await animateMove(moveLog[cursor]);
+    hl = null;
     cursor++;
     renderLog();
   }, 'Turning...');
@@ -995,8 +1035,8 @@ async function seekTo(target) {
     target = MAX_MOVES;
   }
   await runBusy(async () => {
-    while (cursor < target) { await animateMove(moveLog[cursor]); cursor++; renderLog(); }
-    while (cursor > target) { await animateMove(CORE.inverseToken(moveLog[cursor - 1])); cursor--; renderLog(); }
+    while (cursor < target) { setHl(cursor); await animateMove(moveLog[cursor]); hl = null; cursor++; renderLog(); }
+    while (cursor > target) { setHl(cursor - 1); await animateMove(CORE.inverseToken(moveLog[cursor - 1])); hl = null; cursor--; renderLog(); }
   }, 'Turning...');
 }
 
@@ -1008,8 +1048,9 @@ async function doScramble() {
     cursor = 0;
     renderLog();
     // advance cursor with each animated move (cursor = index+1 means "applied")
-    // so cursor == log length and highlight/Step states are correct at the end
-    for (const tok of tokens) { await animateMove(tok); cursor++; renderLog(); }
+    // so cursor == log length and highlight/Step states are correct at the end;
+    // the highlight moves onto each move BEFORE its animation starts
+    for (let i = 0; i < tokens.length; i++) { setHl(i); await animateMove(tokens[i], i); hl = null; cursor++; renderLog(); }
   }, 'Scrambling...');
 }
 
@@ -1025,8 +1066,9 @@ async function doSolve() {
     cursor = 0;
     renderLog();
     // advance cursor with each animated move (cursor = index+1 means "applied")
-    // so cursor == log length and highlight/Step states are correct at the end
-    for (const tok of tokens) { await animateMove(tok); cursor++; renderLog(); }
+    // so cursor == log length and highlight/Step states are correct at the end;
+    // the highlight moves onto each move BEFORE its animation starts
+    for (let i = 0; i < tokens.length; i++) { setHl(i); await animateMove(tokens[i], i); hl = null; cursor++; renderLog(); }
   }, 'Solving...');
 }
 
@@ -1037,6 +1079,7 @@ function doReset() {
   buildCubeFromFacelets(stateStr);  // instant solve
   moveLog = [];
   cursor = 0;
+  hl = null;
   renderLog();
   setStatus('Solved');
 }
