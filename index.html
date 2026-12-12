@@ -113,24 +113,28 @@
   .fkey { touch-action: none; user-select: none; -webkit-user-select: none; transition: transform 0.08s, background 0.12s, border-color 0.12s, box-shadow 0.12s; }
   .fkey.pressed { border-color: #6ea8ff; transform: scale(0.96); }
 
-  /* low-height drawer panel tabs ("1"/"2" thumb strip) */
-  .ptab {
-    height: 24px;
-    border-radius: 10px;
-    background: #232b3a; color: #8b93a8;
+  /* low-height drawer panel tabs: connected segmented control ("1"/"2") —
+     single rounded container, segments touch, active half filled solid.
+     Highlight stays our amber, border stays our standard border color. */
+  .seg-ctl {
     border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    background: #232b3a;
+  }
+  .ptab {
+    flex: 1;
+    height: 24px;
+    background: transparent; color: #8b93a8;
+    border: none;
     font-size: 0.7rem; font-weight: 700;
-    cursor: pointer; flex: none;
+    cursor: pointer;
     user-select: none; -webkit-user-select: none;
-    transition: background-color 0.12s, color 0.12s, border-color 0.12s, box-shadow 0.12s;
+    transition: background-color 0.12s, color 0.12s;
   }
-  .ptab:hover { background: #2b3547; }
-  .ptab.active {
-    background: #fbbf24;
-    border-color: #fbbf24;
-    color: #1a1a1a;
-    box-shadow: 0 0 10px rgba(251,191,36,0.45);
-  }
+  .ptab-left  { border-radius: 9px 0 0 9px; }
+  .ptab-right { border-radius: 0 9px 9px 0; }
+  .ptab:not(.active):hover { background: #2b3547; }
+  .ptab.active { background: #fbbf24; color: #1a1a1a; }
 
   .logbtn {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -267,12 +271,13 @@
           </div>
         </section>
 
-        <!-- low-height (viewport h < 520px) tab strip: switches between the two
-             drawer panels — "1" face keys (default), "2" controls. Hidden in tall
-             viewports, where both panels show stacked. -->
-        <div id="drawerTabStrip" class="hidden flex-none grid grid-cols-2 gap-1">
-          <button id="panelTab1" type="button" class="ptab active">1</button>
-          <button id="panelTab2" type="button" class="ptab">2</button>
+        <!-- low-height (viewport h < 520px) tab strip: connected segmented
+             control switching between the two drawer panels — "1" face keys
+             (default), "2" controls. Hidden in tall viewports, where both
+             panels show stacked. -->
+        <div id="drawerTabStrip" class="hidden flex-none flex seg-ctl">
+          <button id="panelTab1" type="button" class="ptab ptab-left active">1</button>
+          <button id="panelTab2" type="button" class="ptab ptab-right">2</button>
         </div>
       </div>
 
