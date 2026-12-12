@@ -588,6 +588,16 @@ let cursor = 0;                           // number of logged moves applied
 let busy = false;
 let speed = 1;
 let bannerDismissed = false;
+// K-key manual override of the top banner: null = follow the auto rule
+// (hidden below 720px height after the first interaction); true/false =
+// the user toggled it and the toggle wins until the next K press
+let bannerManual = null;
+function toggleBanner() {
+  // flip the override from the banner's current visible state; only called
+  // while the stage is visible (above the minimum supported viewport size)
+  bannerManual = !bannerWrap.classList.contains('banner-hidden');
+  bannerWrap.classList.toggle('banner-hidden', bannerManual);
+}
 
 const STATUS_COLORS = {
   'Scrambled': '#38bdf8',
@@ -1009,6 +1019,7 @@ for (const face of ['U', 'D', 'L', 'R', 'F', 'B']) {
 // Face keys: U D L R F B (CW) / Shift+key (CCW) / Alt+key (180°)
 // Controls:  S = Scramble, Alt+S = Solve, 0 = Reset, ArrowRight = step forward,
 //            ArrowLeft = step backward, C = toggle control panel (both layouts),
+//            K = toggle top banner (any resolution above the minimum size),
 //            1/2 = switch drawer panel tabs (only while the segmented control
 //            is visible: low viewport height AND drawer open),
 //            V = toggle vp size display (debug; hidden by default; the MOVE
@@ -1031,6 +1042,15 @@ document.addEventListener('keydown', (e) => {
   if (code === 'KeyC' && !e.altKey && !e.shiftKey) {
     e.preventDefault();
     setDrawerHidden(!drawer.classList.contains('hidden'));
+    return;
+  }
+  // K toggles the top banner — UI only, like C. Manual override at any
+  // resolution above the minimum supported viewport size; below that the
+  // stage (banner included) is hidden by the too-small overlay, so no-op.
+  if (code === 'KeyK' && !e.altKey && !e.shiftKey) {
+    if (stage.classList.contains('hidden')) return;
+    e.preventDefault();
+    toggleBanner();
     return;
   }
   // 1/2 switch the drawer panel tabs — active ONLY while the segmented control
@@ -1183,8 +1203,10 @@ function applyLayout() {
       'Your viewport: w=' + vw + 'px, h=' + vh + 'px.';
     return;
   }
-  // banner: always shown >= 720px; below that, hidden after first interaction
-  bannerWrap.classList.toggle('banner-hidden', vh < 720 && bannerDismissed);
+  // banner: K-key manual override wins; otherwise always shown >= 720px,
+  // and below that hidden after the first interaction
+  bannerWrap.classList.toggle('banner-hidden',
+    bannerManual !== null ? bannerManual : (vh < 720 && bannerDismissed));
   // footer (>= 650px) vs right panel (< 650px)
   const footerVisible = vh >= 650;
   footer.classList.toggle('hidden', !footerVisible);
