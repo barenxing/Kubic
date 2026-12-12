@@ -214,6 +214,8 @@
   .ctl-green:not(:disabled):active { background-color: #2bad6a; }
   .ctl-danger:not(:disabled):hover { background-color: #f55c5c; }
   .ctl-danger:not(:disabled):active { background-color: #d93737; }
+  .ctl-violet:not(:disabled):hover { background-color: #8b5cf6; }
+  .ctl-violet:not(:disabled):active { background-color: #6d28d9; }
 
   #viewport3d canvas { display: block; }
 </style>
@@ -290,7 +292,10 @@
               <button id="btnStepBack" class="ctl h-9 px-2 rounded-[14px] border border-white/[0.14] bg-[#1c2333] text-[0.72rem] font-bold text-[#8a93a8] whitespace-nowrap">&larr; Step</button>
               <button id="btnStepFwd"  class="ctl h-9 px-2 rounded-[14px] border border-white/[0.14] bg-[#1c2333] text-[0.72rem] font-bold text-[#8a93a8] whitespace-nowrap">Step &rarr;</button>
             </div>
-            <button id="btnReset" class="ctl ctl-danger h-[38px] px-2 rounded-[14px] border border-white/[0.14] bg-[#ef4444] text-[0.72rem] font-bold text-white whitespace-nowrap">Reset</button>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnReset" class="ctl ctl-danger h-[38px] px-2 rounded-[14px] border border-white/[0.14] bg-[#ef4444] text-[0.72rem] font-bold text-white whitespace-nowrap">Reset</button>
+              <button id="btnHelp" class="ctl ctl-violet h-[38px] px-2 rounded-[14px] border border-white/[0.14] bg-[#7c3aed] text-[0.72rem] font-bold text-white whitespace-nowrap">🛟 Help</button>
+            </div>
           </div>
         </section>
 
@@ -1185,6 +1190,7 @@ document.addEventListener('keydown', (e) => {
 // on the backdrop closes it. While open the other shortcuts are paused.
 const helpOverlay = $('helpOverlay'), helpClose = $('helpClose');
 function setHelpOpen(open) { helpOverlay.classList.toggle('hidden', !open); }
+$('btnHelp').addEventListener('click', () => setHelpOpen(helpOverlay.classList.contains('hidden')));
 helpOverlay.addEventListener('click', (e) => { if (e.target === helpOverlay) setHelpOpen(false); });
 helpClose.addEventListener('click', () => setHelpOpen(false));
 
