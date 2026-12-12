@@ -1024,8 +1024,8 @@ for (const face of ['U', 'D', 'L', 'R', 'F', 'B']) {
 // Controls:  S = Scramble, Alt+S = Solve, 0 = Reset, ArrowRight = step forward,
 //            ArrowLeft = step backward, C = toggle control panel (both layouts),
 //            K = toggle top banner (any resolution above the minimum size),
-//            1/2 = switch drawer panel tabs (only while the segmented control
-//            is visible: low viewport height AND drawer open),
+//            1/2 = toggle the drawer like C, and in low-height mode also
+//            select the panel (same key twice in a row closes it),
 //            V = toggle vp size display (debug; hidden by default; the MOVE
 //            LOG title works as an invisible button for the same toggle)
 function flashFaceButton(face, turns) {
@@ -1045,6 +1045,7 @@ document.addEventListener('keydown', (e) => {
   // C toggles the control drawer — UI only, so it works even while a turn is animating
   if (code === 'KeyC' && !e.altKey && !e.shiftKey) {
     e.preventDefault();
+    lastPanelKey = 0; // break the 1/2 same-key-in-a-row chain
     setDrawerHidden(!drawer.classList.contains('hidden'));
     return;
   }
@@ -1057,14 +1058,32 @@ document.addEventListener('keydown', (e) => {
     toggleBanner();
     return;
   }
-  // 1/2 switch the drawer panel tabs — active ONLY while the segmented control
-  // is actually visible (low viewport height AND the drawer itself open)
+  // 1/2 toggle the drawer like C. Tall viewports show both panels stacked, so
+  // the keys are a pure toggle there. In low-height mode (one panel fits) they
+  // also select the panel: a closed drawer opens on the pressed panel
+  // (overriding the sticky choice), a different key switches panels, and the
+  // same key twice in a row closes the drawer like C (chain resets on C and
+  // drawer-tab clicks — see lastPanelKey).
   if (code === 'Digit1' || code === 'Numpad1' || code === 'Digit2' || code === 'Numpad2') {
-    const stripVisible = !panelTabStrip.classList.contains('hidden') && !drawer.classList.contains('hidden');
-    if (stripVisible) {
-      e.preventDefault();
-      activePanel = (code === 'Digit1' || code === 'Numpad1') ? 1 : 2;
+    e.preventDefault();
+    const panel = (code === 'Digit1' || code === 'Numpad1') ? 1 : 2;
+    if (!lowH) {
+      lastPanelKey = 0;
+      setDrawerHidden(!drawer.classList.contains('hidden')); // pure C-equivalent toggle
+      return;
+    }
+    if (drawer.classList.contains('hidden')) {
+      setDrawerHidden(false);        // sticky choice / short-mode banner hooks
+      activePanel = panel;           // explicit pick overrides the sticky restore
       renderPanelTabs();
+      lastPanelKey = panel;
+    } else if (lastPanelKey === panel) {
+      lastPanelKey = 0;
+      setDrawerHidden(true);         // same key in a row: close like C
+    } else {
+      activePanel = panel;
+      renderPanelTabs();
+      lastPanelKey = panel;
     }
     return;
   }
@@ -1167,7 +1186,10 @@ function drawerOnResize() {
   drawerNarrowSeen = narrow;
   drawerShortSeen = short;
 }
-drawerTab.addEventListener('click', () => setDrawerHidden(!drawer.classList.contains('hidden')));
+drawerTab.addEventListener('click', () => {
+  lastPanelKey = 0; // break the 1/2 same-key-in-a-row chain (tab is not a panel key)
+  setDrawerHidden(!drawer.classList.contains('hidden'));
+});
 
 // ---------------- low-height mode (viewport h < 520): drawer panel tabs ----------------
 // Below the threshold the drawer can only fit one panel at a time; the
@@ -1181,6 +1203,8 @@ const LOW_H = 520;
 const LOW_H_DEFAULT_PANEL = 2;
 let activePanel = LOW_H_DEFAULT_PANEL; // currently rendered panel: 1 = face keys, 2 = controls
 let lowHPanelChoice = LOW_H_DEFAULT_PANEL; // sticky choice, restored on open
+let lastPanelKey = 0; // last 1/2 shortcut press (0 = none): the same key twice
+                      // in a row closes the drawer, like C
 let lowH = false;
 function renderPanelTabs() {
   panelTab1.classList.toggle('active', activePanel === 1);
