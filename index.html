@@ -113,6 +113,25 @@
   .fkey { touch-action: none; user-select: none; -webkit-user-select: none; transition: transform 0.08s, background 0.12s, border-color 0.12s, box-shadow 0.12s; }
   .fkey.pressed { border-color: #6ea8ff; transform: scale(0.96); }
 
+  /* low-height drawer panel tabs ("1"/"2" thumb strip) */
+  .ptab {
+    height: 24px;
+    border-radius: 10px;
+    background: #232b3a; color: #8b93a8;
+    border: 1px solid rgba(255,255,255,0.12);
+    font-size: 0.7rem; font-weight: 700;
+    cursor: pointer; flex: none;
+    user-select: none; -webkit-user-select: none;
+    transition: background-color 0.12s, color 0.12s, border-color 0.12s, box-shadow 0.12s;
+  }
+  .ptab:hover { background: #2b3547; }
+  .ptab.active {
+    background: #fbbf24;
+    border-color: #fbbf24;
+    color: #1a1a1a;
+    box-shadow: 0 0 10px rgba(251,191,36,0.45);
+  }
+
   .logbtn {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.6rem;
@@ -225,7 +244,7 @@
 
         <!-- Section 2: control buttons (block layout, like the reference .panel —
              the inline-level <input> must keep its anonymous 24px line box) -->
-        <section class="flex-1 min-h-0 bg-[rgba(17,23,36,0.85)] border border-white/[0.07] rounded-[16px] p-[10px] shadow-[0_6px_24px_rgba(0,0,0,0.35)]">
+        <section id="controlsPanel" class="flex-1 min-h-0 bg-[rgba(17,23,36,0.85)] border border-white/[0.07] rounded-[16px] p-[10px] shadow-[0_6px_24px_rgba(0,0,0,0.35)]">
           <div class="flex items-center justify-between mb-2">
             <label for="speed" class="text-[0.6rem] font-bold uppercase tracking-[0.06em] text-slate-200 whitespace-nowrap">Animation Speed</label>
             <span id="speedVal" class="text-[0.7rem] font-mono text-[#38bdf8]">1.0&times;</span>
@@ -247,6 +266,14 @@
             <button id="btnReset" class="ctl ctl-danger h-[38px] px-2 rounded-[14px] border border-white/[0.14] bg-[#ef4444] text-[0.72rem] font-bold text-white whitespace-nowrap">Reset</button>
           </div>
         </section>
+
+        <!-- low-height (viewport h < 520px) tab strip: switches between the two
+             drawer panels — "1" face keys (default), "2" controls. Hidden in tall
+             viewports, where both panels show stacked. -->
+        <div id="drawerTabStrip" class="hidden flex-none grid grid-cols-2 gap-1">
+          <button id="panelTab1" type="button" class="ptab active">1</button>
+          <button id="panelTab2" type="button" class="ptab">2</button>
+        </div>
       </div>
 
       <!-- arrows: closed = three ▶ (slides open to the right), open = three ◀ (slides closed to the left);
@@ -525,6 +552,8 @@ const statusDot = $('statusDot'), statusText = $('statusText'), moveCount = $('m
 const btnScramble = $('btnScramble'), btnSolve = $('btnSolve');
 const btnStepBack = $('btnStepBack'), btnStepFwd = $('btnStepFwd'), btnReset = $('btnReset');
 const speedInput = $('speed'), speedVal = $('speedVal');
+const panelTabStrip = $('drawerTabStrip'), panelTab1 = $('panelTab1'), panelTab2 = $('panelTab2');
+const controlsPanel = $('controlsPanel');
 
 const MIN_W = 390, MIN_H = 316;
 const LOG_BTN_W = 24, LOG_BTN_H = 24, LOG_GAP = 2;
@@ -1033,6 +1062,21 @@ function drawerOnResize() {
 }
 drawerTab.addEventListener('click', () => setDrawerHidden(!drawer.classList.contains('hidden')));
 
+// ---------------- low-height mode (viewport h < 520): drawer panel tabs ----------------
+// Below the threshold the drawer can only fit one panel at a time; the "1"/"2"
+// thumb strip at its bottom switches between them. Tall viewports restore both.
+const LOW_H = 520;
+let activePanel = 1; // 1 = face keys (default), 2 = controls
+let lowH = false;
+function renderPanelTabs() {
+  panelTab1.classList.toggle('active', activePanel === 1);
+  panelTab2.classList.toggle('active', activePanel === 2);
+  faceKeysEl.classList.toggle('hidden', lowH && activePanel !== 1);
+  controlsPanel.classList.toggle('hidden', lowH && activePanel !== 2);
+}
+panelTab1.addEventListener('click', () => { activePanel = 1; renderPanelTabs(); });
+panelTab2.addEventListener('click', () => { activePanel = 2; renderPanelTabs(); });
+
 // === first-interaction dismissal (hint toaster + top banner) ===
 // Both transient overlays are handled by one handler, with separate conditions:
 // - hint toaster: ALWAYS dismissed on the first pointer/key event
@@ -1076,6 +1120,10 @@ function applyLayout() {
   const footerVisible = vh >= 650;
   footer.classList.toggle('hidden', !footerVisible);
   rightPanel.classList.toggle('hidden', footerVisible);
+  // low height: drawer panels collapse into the 1/2 tab strip
+  lowH = vh < LOW_H;
+  panelTabStrip.classList.toggle('hidden', !lowH);
+  renderPanelTabs();
   updateVps();
   renderLog(); // right-log column geometry depends on panel height
 }
