@@ -137,6 +137,12 @@
   .ptab:not(.active):hover { background: #2b3547; }
   .ptab.active { background: #fbbf24; color: #1a1a1a; }
 
+  /* invisible MOVE LOG title button (both layouts): plain text at rest,
+     tooltip hint on hover (title attr), press = face-key-style scale-down
+     + flash in the debug amber (the color of the vp display it toggles) */
+  .mlog-btn { transition: transform 0.08s, color 0.08s; }
+  .mlog-btn:active { transform: scale(0.96); color: #fbbf24; }
+
   .logbtn {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.6rem;
@@ -307,8 +313,9 @@
         <!-- meta column: after the 180° flip, last child renders on top -->
         <div class="rlog-meta shrink-0">
           <span class="logidx text-[0.7rem] text-[#8a93a8] tabular-nums whitespace-nowrap"></span>
-          <span class="vps font-mono text-[0.68rem] tracking-[0.06em] text-[#fbbf24] whitespace-nowrap"></span>
-          <span class="text-[0.68rem] font-extrabold tracking-[0.14em] text-[#e2e8f0] uppercase whitespace-nowrap">MOVE LOG</span>
+          <span class="vps hidden font-mono text-[0.68rem] tracking-[0.06em] text-[#fbbf24] whitespace-nowrap"></span>
+          <!-- invisible button: toggles the debug vp display (V key does the same) -->
+          <button type="button" id="rlogMoveLogBtn" class="mlog-btn text-[0.68rem] font-extrabold tracking-[0.14em] text-[#e2e8f0] uppercase whitespace-nowrap" aria-pressed="false" title="Toggle vp size display (debug)">MOVE LOG</button>
         </div>
         <div class="w-px bg-white/[0.08] flex-none" aria-hidden="true"></div>
         <div id="rlogEmpty" class="hidden flex-1 flex items-center justify-center">
@@ -323,8 +330,9 @@
   <footer id="footer" class="shrink-0 max-h-[32vh] p-1 flex flex-col justify-end">
     <div class="bg-[rgba(15,18,26,0.85)] backdrop-blur-[10px] border border-white/[0.07] rounded-[14px] shadow-[0_8px_24px_rgba(0,0,0,0.4)] px-4 pt-[10px] pb-3 flex flex-col min-h-0">
       <div class="flex justify-between items-center flex-none">
-        <span class="text-[0.68rem] font-extrabold tracking-[0.14em] text-[#e2e8f0] uppercase">MOVE LOG</span>
-        <span class="vps font-mono text-[0.68rem] tracking-[0.06em] text-[#fbbf24] whitespace-nowrap"></span>
+        <!-- invisible button: toggles the debug vp display (V key does the same) -->
+        <button type="button" id="footerMoveLogBtn" class="mlog-btn text-[0.68rem] font-extrabold tracking-[0.14em] text-[#e2e8f0] uppercase" aria-pressed="false" title="Toggle vp size display (debug)">MOVE LOG</button>
+        <span class="vps hidden font-mono text-[0.68rem] tracking-[0.06em] text-[#fbbf24] whitespace-nowrap"></span>
         <span class="logidx text-[0.7rem] text-[#8a93a8] tabular-nums"></span>
       </div>
       <div class="h-px bg-white/[0.08] my-2 flex-none" aria-hidden="true"></div>
@@ -834,6 +842,16 @@ function updateVps() {
   const txt = 'vps: (w=' + stage.clientWidth + ', h=' + stage.clientHeight + ')';
   document.querySelectorAll('.vps').forEach((el) => (el.textContent = txt));
 }
+// debug vp size display — hidden by default; toggled by the V key or the
+// "invisible" MOVE LOG title button (both layouts stay in sync)
+let vpsVisible = false;
+const moveLogBtns = document.querySelectorAll('.mlog-btn');
+function setVpsVisible(v) {
+  vpsVisible = v;
+  document.querySelectorAll('.vps').forEach((el) => el.classList.toggle('hidden', !v));
+  moveLogBtns.forEach((b) => b.setAttribute('aria-pressed', String(v)));
+}
+moveLogBtns.forEach((b) => b.addEventListener('click', () => setVpsVisible(!vpsVisible)));
 
 // ---------------- controls ----------------
 function updateControls() {
@@ -988,7 +1006,9 @@ for (const face of ['U', 'D', 'L', 'R', 'F', 'B']) {
 // Controls:  S = Scramble, Alt+S = Solve, 0 = Reset, ArrowRight = step forward,
 //            ArrowLeft = step backward, C = toggle control panel (both layouts),
 //            1/2 = switch drawer panel tabs (only while the segmented control
-//            is visible: low viewport height AND drawer open)
+//            is visible: low viewport height AND drawer open),
+//            V = toggle vp size display (debug; hidden by default; the MOVE
+//            LOG title works as an invisible button for the same toggle)
 function flashFaceButton(face, turns) {
   const btn = faceKeysEl.querySelector('.fkey[data-face="' + face + '"][data-turns="' + turns + '"]');
   if (!btn) return;
@@ -1018,6 +1038,12 @@ document.addEventListener('keydown', (e) => {
       activePanel = (code === 'Digit1' || code === 'Numpad1') ? 1 : 2;
       renderPanelTabs();
     }
+    return;
+  }
+  // V toggles the debug vp size display (UI only, works even while animating)
+  if (code === 'KeyV' && !e.altKey && !e.shiftKey) {
+    e.preventDefault();
+    setVpsVisible(!vpsVisible);
     return;
   }
   if (busy) return;
