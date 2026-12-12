@@ -986,7 +986,9 @@ for (const face of ['U', 'D', 'L', 'R', 'F', 'B']) {
 // still maps to the right key. e.altKey is set whenever Option is held.
 // Face keys: U D L R F B (CW) / Shift+key (CCW) / Alt+key (180°)
 // Controls:  S = Scramble, Alt+S = Solve, 0 = Reset, ArrowRight = step forward,
-//            ArrowLeft = step backward, C = toggle control panel (both layouts)
+//            ArrowLeft = step backward, C = toggle control panel (both layouts),
+//            1/2 = switch drawer panel tabs (only while the segmented control
+//            is visible: low viewport height AND drawer open)
 function flashFaceButton(face, turns) {
   const btn = faceKeysEl.querySelector('.fkey[data-face="' + face + '"][data-turns="' + turns + '"]');
   if (!btn) return;
@@ -1005,6 +1007,17 @@ document.addEventListener('keydown', (e) => {
   if (code === 'KeyC' && !e.altKey && !e.shiftKey) {
     e.preventDefault();
     setDrawerHidden(!drawer.classList.contains('hidden'));
+    return;
+  }
+  // 1/2 switch the drawer panel tabs — active ONLY while the segmented control
+  // is actually visible (low viewport height AND the drawer itself open)
+  if (code === 'Digit1' || code === 'Numpad1' || code === 'Digit2' || code === 'Numpad2') {
+    const stripVisible = !panelTabStrip.classList.contains('hidden') && !drawer.classList.contains('hidden');
+    if (stripVisible) {
+      e.preventDefault();
+      activePanel = (code === 'Digit1' || code === 'Numpad1') ? 1 : 2;
+      renderPanelTabs();
+    }
     return;
   }
   if (busy) return;
