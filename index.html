@@ -39,12 +39,6 @@
   #bannerWrap { height: 50px; transition: height .35s ease; }
   #bannerWrap.banner-hidden { height: 0; }
 
-  .vert-tab {
-    writing-mode: vertical-rl;
-    text-orientation: mixed;
-    letter-spacing: .08em;
-    padding: 1.25rem 0.55rem; /* physical padding — px/py (logical) would rotate in vertical writing mode */
-  }
   .rlog-meta {
     writing-mode: vertical-rl;
     transform: rotate(180deg); /* rotated 90 degrees counter-clockwise */
@@ -255,8 +249,14 @@
         </section>
       </div>
 
-      <button id="drawerTab" class="vert-tab shrink-0 bg-[#232b3a] hover:bg-[#2b3547] border border-white/[0.12] border-l-0 rounded-r-[12px] text-[0.8rem] font-bold tracking-[0.08em] text-[#e7eaf2] transition-colors whitespace-nowrap"
-              title="Toggle control panel">Control Panel</button>
+      <!-- arrows: closed = three ▶ (slides open to the right), open = three ◀ (slides closed to the left);
+           color matches the U2 (HALF) face-key background (#1d64a8); kept in sync by syncDrawerTab() -->
+      <button id="drawerTab" class="shrink-0 flex flex-col items-center justify-center gap-1 py-5 px-[0.55rem] bg-[#232b3a] hover:bg-[#2b3547] border border-white/[0.12] border-l-0 rounded-r-[12px] text-[0.8rem] font-bold text-[#e8e3d0] transition-colors"
+              title="Show/Hide control buttons" aria-label="Show/hide control buttons">
+        <span class="leading-none">&#9664;</span>
+        <span class="leading-none">&#9664;</span>
+        <span class="leading-none">&#9664;</span>
+      </button>
     </div>
 
     <!-- center 3D viewport -->
@@ -969,7 +969,7 @@ document.addEventListener('keydown', (e) => {
   // C toggles the control drawer — UI only, so it works even while a turn is animating
   if (code === 'KeyC' && !e.altKey && !e.shiftKey) {
     e.preventDefault();
-    drawer.classList.toggle('hidden');
+    setDrawerHidden(!drawer.classList.contains('hidden'));
     return;
   }
   if (busy) return;
@@ -1011,7 +1011,17 @@ speedInput.addEventListener('input', () => {
 // - scramble/solve close it on start and it stays closed afterwards
 const DRAWER_NARROW_W = 650;
 let drawerNarrowSeen = null; // null = before the first layout pass
-function closeDrawer() { drawer.classList.add('hidden'); }
+// Tab arrows: closed = ▶ (drawer slides open to the right), open = ◀ (slides closed to the left)
+const drawerTabArrows = drawerTab.querySelectorAll('span');
+function syncDrawerTab() {
+  const ch = drawer.classList.contains('hidden') ? '\u25b6' : '\u25c0';
+  drawerTabArrows.forEach((s) => (s.textContent = ch));
+}
+function setDrawerHidden(hidden) {
+  drawer.classList.toggle('hidden', hidden);
+  syncDrawerTab();
+}
+function closeDrawer() { setDrawerHidden(true); }
 function drawerOnResize() {
   const narrow = window.innerWidth < DRAWER_NARROW_W;
   if (drawerNarrowSeen === null) {
@@ -1021,7 +1031,7 @@ function drawerOnResize() {
   }
   drawerNarrowSeen = narrow;
 }
-drawerTab.addEventListener('click', () => drawer.classList.toggle('hidden'));
+drawerTab.addEventListener('click', () => setDrawerHidden(!drawer.classList.contains('hidden')));
 
 // === first-interaction dismissal (hint toaster + top banner) ===
 // Both transient overlays are handled by one handler, with separate conditions:
@@ -1084,6 +1094,7 @@ new ResizeObserver(resizeRenderer).observe(viewportEl);
 // ---------------- boot ----------------
 buildCubeFromFacelets(stateStr);
 applyLayout();
+syncDrawerTab(); // arrows must match the drawer state after load-time auto-close
 renderLog();
 setStatus('Solved');
 renderer.setAnimationLoop(() => {
