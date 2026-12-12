@@ -283,12 +283,12 @@
         </section>
 
         <!-- low-height (viewport h < 520px) tab strip: connected segmented
-             control switching between the two drawer panels — "One" face keys
-             (default), "Two" controls. Hidden in tall viewports, where both
+             control switching between the two drawer panels — "One" face keys,
+             "Two" controls (default). Hidden in tall viewports, where both
              panels show stacked. -->
         <div id="drawerTabStrip" class="hidden flex-none flex seg-ctl">
-          <button id="panelTab1" type="button" class="ptab ptab-left active">One</button>
-          <button id="panelTab2" type="button" class="ptab ptab-right">Two</button>
+          <button id="panelTab1" type="button" class="ptab ptab-left">One</button>
+          <button id="panelTab2" type="button" class="ptab ptab-right active">Two</button>
         </div>
       </div>
 
@@ -1087,6 +1087,10 @@ speedInput.addEventListener('input', () => {
 // - tab click / C key toggle it; a manual open stays open until the next
 //   close trigger (another toggle, a narrow crossing, or scramble/solve)
 // - scramble/solve close it on start and it stays closed afterwards
+// - in low-height mode (one panel visible) the shown panel follows the
+//   sticky lowHPanelChoice: restored on open (first open of a session gets
+//   the default), re-captured from the showing panel on close — see
+//   setDrawerHidden() and the low-height mode section below
 const DRAWER_NARROW_W = 650;
 let drawerNarrowSeen = null; // null = before the first layout pass
 // Tab arrows: closed = ▶ (drawer slides open to the right), open = ◀ (slides closed to the left)
@@ -1096,6 +1100,15 @@ function syncDrawerTab() {
   drawerTabArrows.forEach((s) => (s.textContent = ch));
 }
 function setDrawerHidden(hidden) {
+  // low-height mode shows a single panel: opening restores the sticky panel
+  // choice, closing remembers whichever panel was showing (first open of a
+  // session gets the default — lowHPanelChoice starts there). Tall viewports
+  // show both panels stacked, so activePanel has no visual effect there and
+  // this hook is a no-op.
+  if (lowH) {
+    if (hidden) lowHPanelChoice = activePanel;
+    else { activePanel = lowHPanelChoice; renderPanelTabs(); }
+  }
   drawer.classList.toggle('hidden', hidden);
   syncDrawerTab();
 }
@@ -1116,7 +1129,13 @@ drawerTab.addEventListener('click', () => setDrawerHidden(!drawer.classList.cont
 // "One"/"Two" segmented control at its bottom switches between them. Tall
 // viewports restore both.
 const LOW_H = 520;
-let activePanel = 1; // 1 = face keys (default), 2 = controls
+// Panel shown when the low-height drawer opens: panel 2 (controls) is the
+// default for the very first open of a session. lowHPanelChoice then stays
+// sticky — every close remembers the showing panel (captured in
+// setDrawerHidden) and the next open restores it.
+const LOW_H_DEFAULT_PANEL = 2;
+let activePanel = LOW_H_DEFAULT_PANEL; // currently rendered panel: 1 = face keys, 2 = controls
+let lowHPanelChoice = LOW_H_DEFAULT_PANEL; // sticky choice, restored on open
 let lowH = false;
 function renderPanelTabs() {
   panelTab1.classList.toggle('active', activePanel === 1);
