@@ -246,7 +246,7 @@
       <figure>
         <a class="thumb desktop" href="desktop-1.png" target="_blank" rel="noopener">
           <span class="step">Shot 1</span>
-          <img src="desktop-1.png" alt="Kubic at 1024x768 right after loading: top banner visible with Solved and Moves 0, the drag-to-orbit hint pill centered over the viewport, the control drawer open with the face-key grid stacked over the control card (speed slider, Scramble, Solve, step buttons, Reset and the violet Help button), the solved cube centered, and the empty Move Log docked at the bottom" loading="lazy" />
+          <img src="desktop-1.png" alt="Kubic at 1024x768 right after loading: top banner visible with Solved and Moves 0, the drag-to-orbit hint pill centered over the viewport, the control drawer open with the face-key grid stacked over the control card (speed slider, Scramble, a dimmed Solve button — disabled while the cube is solved — step buttons, Reset and the violet Help button), the solved cube centered, and the empty Move Log docked at the bottom reading No moves yet." loading="lazy" />
         </a>
         <figcaption>
           <h2><span class="dot solved"></span>Initial load</h2>
@@ -256,9 +256,11 @@
             over the viewport. The top banner stays (the viewport is taller
             than 720px), the drawer starts open (wider than 650px) with
             <strong>both panels stacked</strong> — the face-key grid over the
-            control card — and the bottom-docked Move Log shows its placeholder
-            sentence and “0 moves”. The solved cube sits centered in the
-            remaining space.
+            control card — and the bottom-docked Move Log shows its
+            <strong>“No moves yet.”</strong> empty-state hint and “0 moves”.
+            The <strong>Solve button is dimmed</strong> — it is disabled
+            whenever the cube is in the solved state. The solved cube sits
+            centered in the remaining space.
           </p>
         </figcaption>
       </figure>
@@ -295,7 +297,7 @@
       <figure>
         <a class="thumb wide" href="pro-landscape-1.png" target="_blank" rel="noopener">
           <span class="step">Shot 1</span>
-          <img src="pro-landscape-1.png" alt="Kubic in an 832x330 landscape viewport captured after the first pointerdown: the top banner is hidden and the hint dismissed, the drawer is closed with its three-arrow tab at the left edge (viewports under 342px tall start with the drawer closed), and the Move Log is docked to the right edge showing a vertical No moves yet. placeholder" loading="lazy" />
+          <img src="pro-landscape-1.png" alt="Kubic in an 832x330 landscape viewport captured after the first pointerdown: the top banner is hidden and the hint dismissed, the drawer is closed with its three-arrow tab at the left edge (viewports under 342px tall start with the drawer closed), and the Move Log is docked to the right edge showing the vertical drawer-closed hint Click tab on the left to show controls." loading="lazy" />
         </a>
         <figcaption>
           <h2><span class="dot solved"></span>After first interaction — right-docked log</h2>
@@ -305,9 +307,10 @@
             auto-hides</strong>. The drawer <strong>starts closed</strong> —
             under 342px tall it can’t fit alongside the banner on load —
             leaving only its three-arrow tab at the left edge — and the Move
-            Log <strong>docks to the right edge</strong> as a vertical card
-            showing its <strong>“No moves yet.”</strong> placeholder and
-            “0 moves”.
+            Log <strong>docks to the right edge</strong> as a vertical card.
+            Because the drawer is closed, its empty state shows the
+            <strong>“Click tab on the left to show controls.”</strong> hint
+            instead of “No moves yet.”, with “0 moves”.
           </p>
         </figcaption>
       </figure>
@@ -315,7 +318,7 @@
       <figure>
         <a class="thumb wide" href="pro-landscape-2.png" target="_blank" rel="noopener">
           <span class="step">Shot 2</span>
-          <img src="pro-landscape-2.png" alt="Kubic in an 832x330 landscape viewport with the drawer open on the control panel: animation speed slider, Scramble and Solve buttons, disabled step buttons, the red Reset and violet Help buttons, the Two tab lit amber on the One/Two segmented strip, the top banner hidden after the first interaction, the cube centered in the remaining space, and the right-docked Move Log still empty" loading="lazy" />
+          <img src="pro-landscape-2.png" alt="Kubic in an 832x330 landscape viewport with the drawer open on the control panel: animation speed slider, Scramble and a dimmed Solve button (disabled while solved), disabled step buttons, the red Reset and violet Help buttons, the Two tab lit amber on the One/Two segmented strip, the top banner hidden after the first interaction, the cube centered in the remaining space, and the right-docked Move Log reading No moves yet." loading="lazy" />
         </a>
         <figcaption>
           <h2><span class="dot drawer"></span>Control panel (low height)</h2>
@@ -324,10 +327,11 @@
             <strong>one panel at a time</strong>, and the <strong>control
             card</strong> is the default — the <strong>“Two”</strong> segment
             of the One/Two strip lights amber. It holds the animation speed
-            (1.0×), Scramble, Solve, the ← Step / Step → buttons (both
-            disabled at 0 moves), Reset and Help. The banner and hint were
-            already dismissed by the earlier pointerdown; the cube re-centers
-            and the right-docked log stays empty.
+            (1.0×), Scramble, Solve (<strong>dimmed — disabled while the cube
+            is solved</strong>), the ← Step / Step → buttons (both disabled at
+            0 moves), Reset and Help. The banner and hint were already
+            dismissed by the earlier pointerdown; the cube re-centers and the
+            right-docked log reads <strong>“No moves yet.”</strong>.
           </p>
         </figcaption>
       </figure>
@@ -335,22 +339,23 @@
       <figure>
         <a class="thumb wide" href="pro-landscape-3.png" target="_blank" rel="noopener">
           <span class="step">Shot 3</span>
-          <img src="pro-landscape-3.png" alt="Kubic mid-scramble in an 832x330 landscape viewport: the U layer frozen mid-swing, the drawer closed with its arrow tab at the left edge, the banner hidden, and the right-docked Move Log filled with two columns of move buttons at 5/24 with the in-flight U step lit amber" loading="lazy" />
+          <img src="pro-landscape-3.png" alt="Kubic mid-scramble in an 832x330 landscape viewport: the F layer frozen mid-swing, the drawer closed with its arrow tab at the left edge, the banner hidden, and the right-docked Move Log led by the violet start button with two columns of move buttons at 5/24 and the in-flight F' step lit amber" loading="lazy" />
         </a>
         <figcaption>
           <h2><span class="dot mid"></span>Mid-scramble — right-docked columns</h2>
           <p>
             A 24-move scramble caught mid-swing at the <strong>fifth
             step</strong>: the log reads <strong>5/24</strong> with the amber
-            button (<strong>U</strong>) the move <strong>in flight</strong> —
+            button (<strong>F'</strong>) the move <strong>in flight</strong> —
             the highlight and the move count step onto each move before its
             animation starts, so the lit button and the counter always match
-            the turning layer. The right-docked Move Log fills in
-            <strong>column-major</strong> flow (two columns of move buttons);
-            the drawer stays closed — it was already closed on this short
-            viewport, and scramble/solve only touch the drawer on narrow
-            (&lt; 650px) viewports — the banner stays hidden, and the
-            vertical card keeps its MOVE LOG / move-count meta column.
+            the turning layer. The right-docked Move Log is led by the violet
+            <strong>▶ start button</strong> (rewinds the cursor to the solved
+            state) and fills in <strong>column-major</strong> flow (two
+            columns of move buttons); the drawer stays closed — it was already
+            closed on this short viewport, and scramble/solve only touch the
+            drawer on narrow (&lt; 650px) viewports — the banner stays hidden,
+            and the vertical card keeps its MOVE LOG / move-count meta column.
           </p>
         </figcaption>
       </figure>
@@ -358,17 +363,18 @@
       <figure>
         <a class="thumb wide" href="pro-landscape-4.png" target="_blank" rel="noopener">
           <span class="step">Shot 4</span>
-          <img src="pro-landscape-4.png" alt="Kubic solved in an 832x330 landscape viewport after a solve: the cube back to six clean faces, the drawer closed, and the right-docked Move Log showing the full 22-move cubejs solution in two columns at 22/22 with the last B2 button highlighted amber" loading="lazy" />
+          <img src="pro-landscape-4.png" alt="Kubic solved in an 832x330 landscape viewport after a solve: the cube back to six clean faces, the drawer closed, and the right-docked Move Log led by the violet start button with the full 22-move cubejs solution in two columns at 22/22 and the last F2 button highlighted amber" loading="lazy" />
         </a>
         <figcaption>
           <h2><span class="dot solved"></span>Solved — solution in the log</h2>
           <p>
-            After the scramble settled, <strong>Solve</strong> computed the
-            cubejs solution from the scrambled state and replayed it at 1× —
+            After the 21-move scramble settled, <strong>Solve</strong> computed
+            the cubejs solution from the scrambled state and replayed it at 1× —
             the cube is back to six clean faces and the right-docked log holds
             the full <strong>22-move solution</strong> at 22/22 with the last
-            button (<strong>B2</strong>) amber as the final applied step. The
-            drawer stays closed and the banner hidden.
+            button (<strong>F2</strong>) amber as the final applied step, led by
+            the violet <strong>▶ start button</strong>. The drawer stays closed
+            and the banner hidden.
           </p>
         </figcaption>
       </figure>
@@ -385,7 +391,7 @@
       <figure>
         <a class="thumb portrait" href="pro-portrait-1.png" target="_blank" rel="noopener">
           <span class="step">Shot 1</span>
-          <img src="pro-portrait-1.png" alt="Kubic in a 440x795 portrait viewport right after loading: solved cube centered, top banner reading Solved with Moves 0, the drag-to-orbit hint pill centered over the viewport, the drawer closed with its three-arrow tab at the left edge, and the empty Move Log docked at the bottom with its placeholder sentence" loading="lazy" />
+          <img src="pro-portrait-1.png" alt="Kubic in a 440x795 portrait viewport right after loading: solved cube centered, top banner reading Solved with Moves 0, the drag-to-orbit hint pill centered over the viewport, the drawer closed with its three-arrow tab at the left edge, and the bottom-docked Move Log showing the drawer-closed hint Click tab on the left to show controls" loading="lazy" />
         </a>
         <figcaption>
           <h2><span class="dot solved"></span>Initial load</h2>
@@ -396,7 +402,8 @@
             viewport is narrower than 650px — leaving only its
             <strong>three-arrow tab</strong> at the left edge; the
             <strong>bottom-docked Move Log</strong> (viewport taller than
-            650px) shows its placeholder sentence and “0 moves”.
+            650px) shows the drawer-closed hint <strong>“Click tab on the left
+            to show controls.”</strong> and “0 moves”.
           </p>
         </figcaption>
       </figure>
@@ -404,7 +411,7 @@
       <figure>
         <a class="thumb portrait" href="pro-portrait-2.png" target="_blank" rel="noopener">
           <span class="step">Shot 2</span>
-          <img src="pro-portrait-2.png" alt="Kubic in a 440x795 portrait viewport with the control drawer open: both panels stacked — the face-button grid (CW / CCW / HALF columns) above the control card with the speed slider, Scramble, Solve, step buttons, Reset and Help — the three-arrow tab now pointing left, and the cube re-centered in the remaining space to the right" loading="lazy" />
+          <img src="pro-portrait-2.png" alt="Kubic in a 440x795 portrait viewport with the control drawer open: both panels stacked — the face-button grid (CW / CCW / HALF columns) above the control card with the speed slider, Scramble, a dimmed Solve button (disabled while solved), step buttons, Reset and Help — the three-arrow tab now pointing left, the bottom Move Log reading No moves yet., and the cube re-centered in the remaining space to the right" loading="lazy" />
         </a>
         <figcaption>
           <h2><span class="dot drawer"></span>Drawer open</h2>
@@ -413,10 +420,12 @@
             the same click. The viewport is tall enough (≥ 520px) for
             <strong>both panels to show stacked</strong> — the face-button grid
             (CW / CCW / HALF columns) over the control card (speed slider,
-            Scramble, Solve, ← Step / Step → disabled at 0 moves, Reset) — and
+            Scramble, Solve <strong>dimmed — disabled while the cube is
+            solved</strong>, ← Step / Step → disabled at 0 moves, Reset) — and
             the tab's arrows flip to point <strong>left</strong>. The cube
-            re-centers in the space to the right of the drawer; 0 moves,
-            solved.
+            re-centers in the space to the right of the drawer, the bottom Move
+            Log reads <strong>“No moves yet.”</strong>, and the state is 0
+            moves, solved.
           </p>
         </figcaption>
       </figure>
@@ -424,20 +433,21 @@
       <figure>
         <a class="thumb portrait" href="pro-portrait-3.png" target="_blank" rel="noopener">
           <span class="step">Shot 3</span>
-          <img src="pro-portrait-3.png" alt="Kubic mid-scramble in a 440x795 portrait viewport: the D layer frozen mid-swing, the status pill reading Scrambling with Moves 22, and the bottom-docked Move Log showing the whole 22-move sequence at 5/22 with the in-flight D step lit amber" loading="lazy" />
+          <img src="pro-portrait-3.png" alt="Kubic mid-scramble in a 440x795 portrait viewport: the U layer frozen mid-swing, the status pill reading Scrambling with Moves 20, and the bottom-docked Move Log led by the violet start button with the whole 20-move sequence at 5/20 and the in-flight U' step lit amber" loading="lazy" />
         </a>
         <figcaption>
           <h2><span class="dot mid"></span>Mid-scramble — move 5 in flight</h2>
           <p>
-            Caught mid-swing at the <strong>fifth step</strong> of a 22-move
-            scramble: the log reads <strong>5/22</strong> with the amber
-            button (<strong>D</strong>) the move <strong>in flight</strong> —
+            Caught mid-swing at the <strong>fifth step</strong> of a 20-move
+            scramble: the log reads <strong>5/20</strong> with the amber
+            button (<strong>U'</strong>) the move <strong>in flight</strong> —
             the highlight and the move count step onto each move before its
             animation starts, so the lit button and the counter always match
-            the visibly turned layer. The status pill reads
-            <strong>Scrambling…</strong> with the Moves counter at 22 (the log
-            is repopulated up front), and the drawer is closed — Scramble
-            closes it on start.
+            the visibly turned layer. The row is led by the violet
+            <strong>▶ start button</strong> (rewinds the cursor to the solved
+            state). The status pill reads <strong>Scrambling…</strong> with the
+            Moves counter at 20 (the log is repopulated up front), and the
+            drawer is closed — Scramble closes it on start.
           </p>
         </figcaption>
       </figure>
