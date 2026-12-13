@@ -177,6 +177,13 @@
     box-shadow: 0 0 10px rgba(251,191,36,0.45);
   }
   .logbtn.current:hover { background: #fbbf24; }
+  /* dedicated start-of-log button — distinct violet background */
+  .logbtn-start {
+    background: #34304d;
+    border-color: rgba(167, 139, 250, 0.4);
+    color: #c4b5fd;
+  }
+  .logbtn-start:hover { background: #3f3a5c; }
 
   .log-placeholder {
     font-size: 0.75rem;
@@ -889,6 +896,21 @@ function makeLogButton(tok, i) {
   return b;
 }
 
+// Dedicated start-of-log button: seeks the cursor back to 0 (the solved
+// state). Move buttons can't express "back past move #1" — clicking button i
+// lands the cursor on i+1 — so without this the last step could never be
+// undone from the log.
+function makeStartButton() {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '\u25B6\uFE0E'; // ▶ (text presentation, not emoji)
+  b.className = 'logbtn logbtn-start';
+  b.title = 'Step back to the solved state';
+  b.setAttribute('aria-label', 'Step back to the solved state');
+  b.addEventListener('click', () => seekTo(0));
+  return b;
+}
+
 // Move the highlight onto move i (0-based) in place — both log layouts —
 // without a full rebuild: relights the amber "current" button AND steps the
 // move-count readout onto the same move (i+1/length), so the counter and the
@@ -917,6 +939,7 @@ function renderFooterLog() {
     footerLog.appendChild(span);
     return;
   }
+  footerLog.appendChild(makeStartButton());
   moveLog.forEach((tok, i) => footerLog.appendChild(makeLogButton(tok, i)));
 }
 
@@ -940,12 +963,15 @@ function renderRightLog() {
   rlogArea.removeChild(probe);
   const areaH = Math.max(btnH, rlogArea.clientHeight - 16); // minus rlogArea p-2 top+bottom
   const perCol = Math.max(1, Math.floor((areaH + LOG_GAP) / (btnH + LOG_GAP)));
-  for (let start = 0; start < moveLog.length; start += perCol) {
+  // start-of-log button first, then the move buttons, chunked into columns
+  const nodes = [makeStartButton()];
+  moveLog.forEach((tok, i) => nodes.push(makeLogButton(tok, i)));
+  for (let start = 0; start < nodes.length; start += perCol) {
     const col = document.createElement('div');
     col.className = 'flex flex-col gap-[2px]';
     col.style.width = LOG_BTN_W + 'px';
-    for (let i = start; i < Math.min(start + perCol, moveLog.length); i++) {
-      col.appendChild(makeLogButton(moveLog[i], i));
+    for (let i = start; i < Math.min(start + perCol, nodes.length); i++) {
+      col.appendChild(nodes[i]);
     }
     rlogArea.appendChild(col); // flex-row => columns grow to the right
   }
