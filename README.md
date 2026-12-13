@@ -1,6 +1,6 @@
 # Kubic
 
-An interactive 3D Rubik's Cube that runs entirely in the browser — from a **single self-contained `index.html`**. No build step, no bundler, no server: open the file and play.
+An interactive 3D Rubik's Cube that runs entirely in the browser — from a **single self-contained `index.html`**. No build step, no bundler, no server: open the file and play. [Try it](https://barenxing.github.io/Kubic/) on github.io.
 
 <p align="center">
   <img src="docs/screenshots/desktop-1.png" alt="Kubic initial load at 1024x768" width="720" />
