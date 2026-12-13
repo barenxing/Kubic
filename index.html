@@ -216,6 +216,9 @@
   .ctl-danger:not(:disabled):active { background-color: #d93737; }
   .ctl-violet:not(:disabled):hover { background-color: #8b5cf6; }
   .ctl-violet:not(:disabled):active { background-color: #6d28d9; }
+  /* pressed state for pointer-triggered ctl buttons (same look as .fkey.pressed);
+     listed after the hover/active rules so it wins while held */
+  .ctl.pressed, .ctl.pressed:hover, .ctl.pressed:active { border-color: #6ea8ff; transform: scale(0.96); }
 
   #viewport3d canvas { display: block; }
 </style>
@@ -1240,11 +1243,30 @@ $('btnHelp').addEventListener('click', () => setHelpOpen(helpOverlay.classList.c
 helpOverlay.addEventListener('click', (e) => { if (e.target === helpOverlay) setHelpOpen(false); });
 helpClose.addEventListener('click', () => setHelpOpen(false));
 
-// ---------------- section-2 buttons (click events) ----------------
+// ---------------- section-2 buttons ----------------
+// Step buttons use the same pointer interaction model as the face keys:
+// the move fires on pointerup, dragging off the button un-presses and
+// cancels, and pointerleave/pointercancel release the press. Keyboard
+// activation (Enter/Space) still works via the click fallback below —
+// browser-generated keyboard clicks carry detail === 0.
+function bindPressTrigger(btn, fn) {
+  let pressedByPointer = false;
+  btn.addEventListener('pointerdown', () => { pressedByPointer = true; btn.classList.add('pressed'); });
+  btn.addEventListener('pointerup', () => {
+    btn.classList.remove('pressed');
+    if (!pressedByPointer) return;
+    pressedByPointer = false;
+    fn();
+  });
+  const unpress = () => { pressedByPointer = false; btn.classList.remove('pressed'); };
+  btn.addEventListener('pointerleave', unpress);
+  btn.addEventListener('pointercancel', unpress);
+  btn.addEventListener('click', (e) => { if (e.detail === 0) fn(); }); // keyboard-only activation
+}
+bindPressTrigger(btnStepBack, stepBack);
+bindPressTrigger(btnStepFwd, stepForward);
 btnScramble.addEventListener('click', doScramble);
 btnSolve.addEventListener('click', doSolve);
-btnStepBack.addEventListener('click', stepBack);
-btnStepFwd.addEventListener('click', stepForward);
 btnReset.addEventListener('click', doReset);
 speedInput.addEventListener('input', () => {
   speed = parseFloat(speedInput.value);
