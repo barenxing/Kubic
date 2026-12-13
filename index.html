@@ -204,7 +204,9 @@
   }
   #speed::-moz-range-track { height: 6px; border-radius: 999px; background: transparent; }
 
-  .ctl { transition: transform 0.12s, background-color 0.12s, border-color 0.12s; }
+  /* touch-action: none matches .fkey — prevents iOS from treating rapid taps
+     on the buttons as a double-tap (which would zoom the page) */
+  .ctl { touch-action: none; transition: transform 0.12s, background-color 0.12s, border-color 0.12s; }
   .ctl:disabled { opacity: .55; cursor: not-allowed; }
   .ctl:not(:disabled):hover { transform: translateY(-1px); background-color: #252e40; }
   .ctl:not(:disabled):active { transform: translateY(0) scale(0.98); }
