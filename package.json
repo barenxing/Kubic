@@ -1,0 +1,28 @@
+{
+  "name": "kubic-qwen4-35b-a3b",
+  "version": "1.0.0",
+  "description": "An interactive 3D Rubik's Cube that runs entirely in the browser — from a **single self-contained `index.html`**. No build step, no bundler, no server: open the file and play. [Try it](https://barenxing.github.io/Kubic/) on github.io.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "for f in tests/*.test.mjs; do node \"$f\" || exit 1; done"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/barenxing/Kubic.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/barenxing/Kubic/issues"
+  },
+  "homepage": "https://github.com/barenxing/Kubic#readme",
+  "devDependencies": {
+    "cubejs": "^1.1.0"
+  }
+}
