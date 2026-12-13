@@ -131,7 +131,7 @@ Right-anchored, absolutely positioned so long content ("Scrambling..." + 2-digit
 - **Toast** (`#toast`, centered, pill-shaped): transient message shown 1.0s then fades — used for the max-move-limit notice.
 
 ### Help overlay (`#helpOverlay`)
-Modal (z-40, translucent backdrop) listing all shortcuts in four sections (Cube moves / Controls / Panels / Display). Opened by `?`/`H` or the Help button; closed by `?`/`H` again, `Esc`, the × button, or a backdrop click. While open, all other shortcuts are paused. Font scales with viewport (`clamp()`), rows are a wrapping key/description grid, vertical scroll only.
+Modal (z-40, translucent backdrop) listing all shortcuts in four sections (Cube moves / Controls / Panels / Display). Opened by `?`/`H` or the Help button; closed by `?`/`H` again, `Esc`, the × button (`#helpClose`, styled muted red — bg `#5c2430`, text `#f3b6bd`, hover `#71303d`), or a backdrop click. While open, all other shortcuts are paused. Font scales with viewport (`clamp()`), rows are a wrapping key/description grid, vertical scroll only.
 
 ---
 
