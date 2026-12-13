@@ -2,7 +2,7 @@
 
 Interactive 3D Rubik's Cube running entirely in the browser from a single self-contained file (`index.html`).
 
-- **Project:** Kubic — Interactive 3D Rubik's Cube (`by Qwen4-35B-3AB`)
+- **Project:** Kubic — Interactive 3D Rubik's Cube (`by Qwen4-35B-A3B`)
 - **Entry point:** `index.html` (single file: HTML + CSS + JS; ~1,380 lines)
 - **No build step, no bundler.** All dependencies load from CDN at runtime; the page works by opening `index.html` directly (or serving the folder statically).
 
@@ -30,7 +30,7 @@ Three.js usage:
 
 1. **`<head>`** — meta, title, CDN scripts, import map, and the custom `<style>` block.
 2. **`#stage`** — the application bounding box (see §4).
-   - **Top banner** (`#bannerWrap`, fixed 50px): 3×3 glyph logo, "Kubic" title, "by Qwen4-35B-3AB" credit, right-anchored status pill (`#statusDot` + `#statusText` + move count `#moveCount`).
+   - **Top banner** (`#bannerWrap`, fixed 50px): 3×3 glyph logo, "Kubic" title, "by Qwen4-35B-A3B" credit, right-anchored status pill (`#statusDot` + `#statusText` + move count `#moveCount`).
    - **`#middleRow`** — flex row: left panel | 3D viewport | right panel.
      - **`#leftPanel` / `#drawer`** (192px wide) — control drawer with two sections (§5) and a low-height tab strip (`#drawerTabStrip`).
      - **`#drawerTab`** — toggle button with three arrow glyphs (▶ when closed, ◀ when open).

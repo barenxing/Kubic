@@ -106,4 +106,4 @@ docs/screenshots/                   # screenshot gallery
 
 ---
 
-*by Qwen4-35B-3AB*
+*by Qwen4-35B-A3B*

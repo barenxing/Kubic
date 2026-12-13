@@ -43,7 +43,7 @@ Create a single, self-contained HTML file named index.html (with embedded CSS an
     - The center 3D area should resize automatically to take up the remaining space between the top banner and the bottom footer, left and right panels. It is the view port for the 3D Rubik's cube, it should remain centered in this view port.
 6. **Interactivity & Controls:**
 	- Add orbit controls (or right-click/drag) to rotate the camera view around the entire cube.
-    - Top banner contains a 3x3 glyph logo on the left, and a title "Kubic". To it's right, a vertical divider and attribution in small font "by Qwen4-35B-3AB".  Top banner's right side is a pill box showing current state (Turning..., Scrambling..., Scrambled, Solving..., Solved or Error!) with an accent color dot, a vertical divider, and number of moves in the move log.  The banner is dark gray with white text.
+    - Top banner contains a 3x3 glyph logo on the left, and a title "Kubic". To it's right, a vertical divider and attribution in small font "by Qwen4-35B-A3B".  Top banner's right side is a pill box showing current state (Turning..., Scrambling..., Scrambled, Solving..., Solved or Error!) with an accent color dot, a vertical divider, and number of moves in the move log.  The banner is dark gray with white text.
 	- Control Drawers has a fixed size of w=200px, h=500px
 		The main controls has two sections (face keys & control buttons), arranged vertically with equal height in a drawer on the left edge and a tab titled "Control Panel" immediately to the right of the drawer. 
 		- Click the tab will open or close the drawer, leaving only the tab visible.
