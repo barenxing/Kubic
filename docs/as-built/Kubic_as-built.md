@@ -3,7 +3,7 @@
 Interactive 3D Rubik's Cube running entirely in the browser from a single self-contained file (`index.html`).
 
 - **Project:** Kubic — Interactive 3D Rubik's Cube (`by Qwen4-35B-A3B`)
-- **Entry point:** `index.html` (single file: HTML + CSS + JS; ~1,380 lines)
+- **Entry point:** `index.html` (single file: HTML + CSS + JS; ~1,470 lines)
 - **No build step, no bundler.** All dependencies load from CDN at runtime; the page works by opening `index.html` directly (or serving the folder statically).
 
 ---
@@ -77,7 +77,7 @@ No local runtime assets; `package.json` only pins `cubejs` for the Node-side tes
 
 ### Drawer behavior (`#drawer`)
 - Toggle via the `#drawerTab` arrow button or the **C** key.
-- Auto-closes on: narrow (650px) / short (342px) resize crossings, and on **Scramble/Solve** start (stays closed afterwards).
+- Auto-closes on: narrow (650px) / short (342px) resize crossings, and on **Scramble/Solve** start — but only when the viewport is narrower than 650px; on wider viewports scramble/solve leave the drawer in whatever state it is in.
 - Low-height mode restores/records the sticky panel choice when opening/closing.
 - Arrow glyphs stay in sync with drawer state (`syncDrawerTab()`).
 
@@ -106,7 +106,7 @@ Buttons fire on **pointerup** (not click), with press-state tracking so dragging
 - **Reset** (`btnReset`, red `#ef4444`) — instant solve, clears log
 - **🛟 Help** (`btnHelp`, violet `#7c3aed`) — opens the help overlay
 
-All buttons use a shared `.ctl` transition style with hover lift / active press; disabled state at 55% opacity. Buttons are disabled while `busy` (any animation running), except the UI-only shortcuts.
+All buttons use a shared `.ctl` transition style with hover lift / active press and `touch-action: none` — matching `.fkey`, so iOS doesn't register rapid taps as a double-tap (which would zoom the page). **Buttons are never visually disabled while busy**: the `runBusy` guard silently ignores clicks/keys during an animation, so the panel doesn't flicker on quick face turns. Only the Step buttons show a disabled state (55% opacity), reflecting cursor state: ← Step at cursor 0, Step → at the end of the log. The **← Step / Step → buttons use the same pointer interaction model as the face keys** (`bindPressTrigger`: fire on pointerup, dragging off un-presses and cancels) with a matching `.ctl.pressed` visual state, plus a keyboard-only click fallback (`e.detail === 0`) so Enter/Space still activate them.
 
 ### Status pill (banner)
 Right-anchored, absolutely positioned so long content ("Scrambling..." + 2-digit counts) expands leftward over the credit text instead of overflowing on narrow viewports. Status dot/text colors:
@@ -196,7 +196,8 @@ moveLog  — array of move tokens (history)
 cursor   — number of logged moves currently applied
 hl       — index of the move whose log button is lit while its animation is
            in flight; null = idle, where the lit button is cursor-1
-busy     — true while any animation runs (disables move-generating controls)
+busy     — true while any animation runs (blocks concurrent operations; the
+           controls stay visually enabled)
 speed    — animation speed multiplier (0.3–3.0)
 MAX_MOVES = 44 — max entries in the log / applied steps
 ```
@@ -206,13 +207,13 @@ MAX_MOVES = 44 — max entries in the log / applied steps
 - **Step back** (`stepBack`): animates the **inverse** of `moveLog[cursor−1]` and decrements the cursor — **the move stays in the log** so it can be replayed.
 - **Step forward** (`stepForward`): animates `moveLog[cursor]`, `cursor++` (bounded by `MAX_MOVES`).
 - **Seek** (`seekTo(n)`): clicks a log button to jump the cursor — animates forward/backward move-by-move to the target.
-- **Scramble** (`doScramble`): closes drawer, generates 18–24 tokens, replaces the log up front (`cursor = 0`), animates each move advancing `cursor` per move so the highlight/step states are correct at the end.
-- **Solve** (`doSolve`): closes drawer, asks cubejs for the solution; if longer than `MAX_MOVES` → toast *"unable to solve within 44 steps"* + status **"Unable to solve"**; otherwise same log-replace + animate flow as scramble.
+- **Scramble** (`doScramble`): closes the drawer only when the viewport is narrower than 650px (wider viewports keep the drawer state), generates 18–24 tokens, replaces the log up front (`cursor = 0`), animates each move advancing `cursor` per move so the highlight/step states are correct at the end.
+- **Solve** (`doSolve`): same narrow-only drawer close as scramble; asks cubejs for the solution; if longer than `MAX_MOVES` → toast *"unable to solve within 44 steps"* + status **"Unable to solve"**; otherwise same log-replace + animate flow as scramble.
 - **Reset** (`doReset`): instant — new cube, rebuild meshes from the solved facelet string, clear log, status "Solved".
 
 **Highlight leads the animation:** before every `animateMove` call the code sets `hl` to the index of the move about to animate (and clears it to `null` afterwards, re-rendering from `cursor`), so the amber `.current` button is always the turn **in flight**: step forward lights its button as the turn starts; scramble/solve light each move before its animation; step-back and seek-backward keep the undone move lit through its inverse animation before receding to the last applied move. When idle (`hl = null`) the lit button is `cursor-1`, the last applied move. The move-count readout (`.logidx`, `N/M moves`) steps onto the same move via `setHl`, so while a turn is in flight the counter shows the in-flight move's position (e.g. `5/22`) and never disagrees with the lit button; when idle it shows the applied count.
 
-Busy-state wrapper `runBusy(fn, busyStatus)` sets the status, disables controls, awaits `fn()` (which may return a final status string, e.g. "Unable to solve"), then settles to `idleStatus()` (`Solved` if `cube.isSolved()`, else `Scrambled`) or `Error!`.
+Busy-state wrapper `runBusy(fn, busyStatus)` sets the status, blocks concurrent operations via the `busy` guard (buttons stay visually enabled — clicks during an animation are silently ignored), awaits `fn()` (which may return a final status string, e.g. "Unable to solve"), then settles to `idleStatus()` (`Solved` if `cube.isSolved()`, else `Scrambled`) or `Error!`.
 
 ---
 
@@ -255,7 +256,7 @@ One shared handler on `pointerdown`/`keydown` (`onFirstInteraction`):
 5. `setStatus('Solved')`.
 6. `renderer.setAnimationLoop(...)` — `OrbitControls.update()` + render each frame.
 
-**OrbitControls config:** damping 0.08, pan disabled, distance 2.6–11, polar angle unrestricted (0..π), target `(0, −0.05, 0)`.
+**OrbitControls config:** damping 0.08, pan disabled, distance 2.6–18, polar angle unrestricted (0..π), target `(0, −0.05, 0)`.
 
 ---
 
@@ -267,4 +268,5 @@ One shared handler on `pointerdown`/`keydown` (`onFirstInteraction`):
 - **Zero-drift animation:** logical cube state and the move log only advance after animations complete; snap-back uses exact grid transforms rather than accumulating pivot transforms.
 - **Responsive-first:** seven distinct layout regimes keyed off viewport width/height (316, 342, 520, 650, 720 px + the 390px width minimum), all funneled through `applyLayout()`.
 - **Debug affordances:** the vps readout and the MOVE LOG title button are intentionally invisible/hidden by default (toggle with `V`).
+- **Touch:** face keys and control buttons set `touch-action: none` so iOS never treats rapid taps on them as a double-tap (which would zoom the page); the tradeoff is that a touch-drag starting on a button doesn't scroll the drawer.
 - **Screenshot debug hook:** `?screenshot_debug=<1-based step>` freezes that move of a scramble/solve at its first frame past `t = 0.5` (~45° mid-turn), holding the pose still for deterministic screenshots (bare flag = step 5); the gallery's mid-scramble shots use it. `animateMove(token, moveIndex)` carries the index so the scramble/solve loops can flag their move; without the flag, nothing changes.
