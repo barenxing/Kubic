@@ -976,6 +976,10 @@ moveLogBtns.forEach((b) => b.addEventListener('click', () => setVpsVisible(!vpsV
 function updateControls() {
   btnStepBack.disabled = cursor === 0;
   btnStepFwd.disabled = cursor >= moveLog.length;
+  // Solve is only meaningful on a scrambled cube — disable it whenever the
+  // live state is solved (fresh page, after Reset, after Scramble+Solve,
+  // or when stepping back to the start)
+  btnSolve.disabled = cube.isSolved();
 }
 
 async function runBusy(fn, busyStatus) {
@@ -1062,6 +1066,7 @@ async function doScramble() {
 }
 
 async function doSolve() {
+  if (cube.isSolved()) return; // keyboard shortcut can bypass the disabled button
   await runBusy(async () => {
     // narrow viewports only: wide (>= 650px) keeps the drawer in whatever state it is in
     if (window.innerWidth < DRAWER_NARROW_W) closeDrawer();
