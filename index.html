@@ -1294,9 +1294,9 @@ speedInput.addEventListener('input', () => {
 // - on load: closed when the viewport width < 650px or height < 342px
 //   (below 342 the single panel can't fit with the designed 8px gaps and
 //   its content clips under the tab strip — see DRAWER_SHORT_H)
-// - auto-close when a resize crosses 650px downward or 342px downward (a
-//   manual open is respected: resizes that stay on one side don't close it
-//   again)
+// - auto-close when a resize crosses 650px downward or 342px downward, and
+//   auto-open when a resize crosses 650px upward (a manual open is respected:
+//   resizes that stay on one side don't toggle it)
 // - tab click / C key toggle it; a manual open stays open until the next
 //   close trigger (another toggle, a narrow crossing, or scramble/solve)
 // - scramble/solve close it on start and it stays closed afterwards
@@ -1349,7 +1349,8 @@ function drawerOnResize() {
     // load: start closed when narrow, or when too short for the drawer content
     if (narrow || short) closeDrawer();
   } else {
-    if (narrow && !drawerNarrowSeen) closeDrawer(); // wide -> narrow crossing: auto-close
+    if (narrow && !drawerNarrowSeen) closeDrawer();          // wide -> narrow crossing: auto-close
+    else if (!narrow && drawerNarrowSeen) setDrawerHidden(false); // narrow -> wide crossing: auto-open
     if (short && !drawerShortSeen) closeDrawer();   // tall -> short crossing: auto-close
   }
   drawerNarrowSeen = narrow;
