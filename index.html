@@ -899,12 +899,21 @@ function setHl(i) {
   document.querySelectorAll('.logidx').forEach((el) => (el.innerHTML = (i + 1) + '/' + moveLog.length + ' <b>moves</b>'));
 }
 
+// Empty move-log hint (both footer and right-panel layouts): when the
+// controls are tucked away behind the tab, point at the tab instead of
+// saying "no moves yet".
+function emptyLogHint() {
+  return drawer.classList.contains('hidden')
+    ? 'Click tab on the left to show controls.'
+    : 'No moves yet.';
+}
+
 function renderFooterLog() {
   footerLog.innerHTML = '';
   if (moveLog.length === 0) {
     const span = document.createElement('span');
     span.className = 'log-placeholder';
-    span.textContent = 'No moves yet. Use buttons or 6 face keys to turn face (CW), Shift+key (CCW), Alt+key (180°).';
+    span.textContent = emptyLogHint();
     footerLog.appendChild(span);
     return;
   }
@@ -916,6 +925,7 @@ function renderRightLog() {
   if (rightPanel.classList.contains('hidden')) return;
   if (moveLog.length === 0) {
     rlogEmpty.classList.remove('hidden');
+    rlogEmpty.firstElementChild.textContent = emptyLogHint(); // same drawer-aware hint as the footer
     return;
   }
   rlogEmpty.classList.add('hidden');
@@ -1328,6 +1338,8 @@ function setDrawerHidden(hidden) {
   }
   drawer.classList.toggle('hidden', hidden);
   syncDrawerTab();
+  renderFooterLog();  // empty-log hint text depends on drawer state
+  renderRightLog();   // same for the right-panel move log (< 650px layouts)
 }
 function closeDrawer() { setDrawerHidden(true); }
 function drawerOnResize() {
