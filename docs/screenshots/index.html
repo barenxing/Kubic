@@ -251,16 +251,13 @@
         <figcaption>
           <h2><span class="dot solved"></span>Initial load</h2>
           <p>
-            A fresh load at 1024×768, captured before any interaction, so the
-            <strong>“Drag to orbit · Scroll to zoom” hint pill is still up</strong>
-            over the viewport. The top banner stays (the viewport is taller
-            than 720px), the drawer starts open (wider than 650px) with
-            <strong>both panels stacked</strong> — the face-key grid over the
-            control card — and the bottom-docked Move Log shows its
-            <strong>“No moves yet.”</strong> empty-state hint and “0 moves”.
-            The <strong>Solve button is dimmed</strong> — it is disabled
-            whenever the cube is in the solved state. The solved cube sits
-            centered in the remaining space.
+            A fresh load at 1024×768, before any interaction: the
+            <strong>“Drag to orbit · Scroll to zoom” hint pill</strong> is still
+            up, and the drawer starts open with <strong>both panels stacked</strong>
+            — face-key grid over the control card. The bottom-docked Move Log
+            shows the <strong>“No moves yet.”</strong> hint and “0 moves”.
+            The <strong>Solve button is dimmed</strong> — disabled whenever the
+            cube is solved. The solved cube sits centered.
           </p>
         </figcaption>
       </figure>
@@ -304,13 +301,12 @@
           <p>
             Captured right after the first pointerdown: the hint fades and, on
             this short viewport (under 720px tall), the <strong>top banner
-            auto-hides</strong>. The drawer <strong>starts closed</strong> —
-            under 342px tall it can’t fit alongside the banner on load —
-            leaving only its three-arrow tab at the left edge — and the Move
-            Log <strong>docks to the right edge</strong> as a vertical card.
-            Because the drawer is closed, its empty state shows the
+            auto-hides</strong>. The drawer <strong>starts closed</strong>,
+            leaving only its three-arrow tab at the left edge, and the Move Log
+            <strong>docks to the right edge</strong> as a vertical card. With
+            the drawer closed, the empty state shows the
             <strong>“Click tab on the left to show controls.”</strong> hint
-            instead of “No moves yet.”, with “0 moves”.
+            instead of “No moves yet.”.
           </p>
         </figcaption>
       </figure>
@@ -324,14 +320,13 @@
           <h2><span class="dot drawer"></span>Control panel (low height)</h2>
           <p>
             Clicking the arrow tab opens the drawer; under 520px tall it shows
-            <strong>one panel at a time</strong>, and the <strong>control
-            card</strong> is the default — the <strong>“Two”</strong> segment
-            of the One/Two strip lights amber. It holds the animation speed
-            (1.0×), Scramble, Solve (<strong>dimmed — disabled while the cube
-            is solved</strong>), the ← Step / Step → buttons (both disabled at
-            0 moves), Reset and Help. The banner and hint were already
-            dismissed by the earlier pointerdown; the cube re-centers and the
-            right-docked log reads <strong>“No moves yet.”</strong>.
+            <strong>one panel at a time</strong>, defaulting to the
+            <strong>control card</strong>: animation speed, Scramble, Solve
+            (<strong>dimmed — disabled while the cube is solved</strong>),
+            ← Step / Step → (disabled at 0 moves), Reset and Help. The banner
+            and hint were already dismissed by the earlier pointerdown; the cube
+            re-centers and the right-docked log reads <strong>“No moves
+            yet.”</strong>.
           </p>
         </figcaption>
       </figure>
@@ -346,16 +341,11 @@
           <p>
             A 24-move scramble caught mid-swing at the <strong>fifth
             step</strong>: the log reads <strong>5/24</strong> with the amber
-            button (<strong>F'</strong>) the move <strong>in flight</strong> —
-            the highlight and the move count step onto each move before its
-            animation starts, so the lit button and the counter always match
-            the turning layer. The right-docked Move Log is led by the violet
-            <strong>▶ start button</strong> (rewinds the cursor to the solved
-            state) and fills in <strong>column-major</strong> flow (two
-            columns of move buttons); the drawer stays closed — it was already
-            closed on this short viewport, and scramble/solve only touch the
-            drawer on narrow (&lt; 650px) viewports — the banner stays hidden,
-            and the vertical card keeps its MOVE LOG / move-count meta column.
+            button (<strong>F'</strong>) <strong>in flight</strong> — the lit
+            button and counter always match the turning layer. The right-docked
+            Move Log is led by the violet <strong>▶ start button</strong> and
+            fills in <strong>column-major</strong> flow (two columns of move
+            buttons). The drawer stays closed and the banner hidden.
           </p>
         </figcaption>
       </figure>
@@ -416,16 +406,13 @@
         <figcaption>
           <h2><span class="dot drawer"></span>Drawer open</h2>
           <p>
-            Clicking the arrow tab opens the drawer; the hint was dismissed by
-            the same click. The viewport is tall enough (≥ 520px) for
-            <strong>both panels to show stacked</strong> — the face-button grid
-            (CW / CCW / HALF columns) over the control card (speed slider,
-            Scramble, Solve <strong>dimmed — disabled while the cube is
-            solved</strong>, ← Step / Step → disabled at 0 moves, Reset) — and
-            the tab's arrows flip to point <strong>left</strong>. The cube
-            re-centers in the space to the right of the drawer, the bottom Move
-            Log reads <strong>“No moves yet.”</strong>, and the state is 0
-            moves, solved.
+            Clicking the arrow tab opens the drawer (the same click dismisses
+            the hint). The viewport is tall enough for <strong>both panels to
+            show stacked</strong> — face-button grid (CW / CCW / HALF) over the
+            control card: speed slider, Scramble, Solve (<strong>dimmed while
+            solved</strong>), step buttons, Reset — and the tab's arrows flip
+            to point <strong>left</strong>. The cube re-centers to the right,
+            and the Move Log reads <strong>“No moves yet.”</strong>.
           </p>
         </figcaption>
       </figure>
@@ -439,15 +426,13 @@
           <h2><span class="dot mid"></span>Mid-scramble — move 5 in flight</h2>
           <p>
             Caught mid-swing at the <strong>fifth step</strong> of a 20-move
-            scramble: the log reads <strong>5/20</strong> with the amber
-            button (<strong>U'</strong>) the move <strong>in flight</strong> —
-            the highlight and the move count step onto each move before its
-            animation starts, so the lit button and the counter always match
-            the visibly turned layer. The row is led by the violet
-            <strong>▶ start button</strong> (rewinds the cursor to the solved
-            state). The status pill reads <strong>Scrambling…</strong> with the
-            Moves counter at 20 (the log is repopulated up front), and the
-            drawer is closed — Scramble closes it on start.
+            scramble: the log reads <strong>5/20</strong> with the amber button
+            (<strong>U'</strong>) <strong>in flight</strong> — the highlight and
+            counter advance before each animation, so they always match the
+            visibly turned layer. The row is led by the violet
+            <strong>▶ start button</strong>, and the status pill reads
+            <strong>Scrambling…</strong>. The drawer is closed — Scramble
+            closes it on start.
           </p>
         </figcaption>
       </figure>
