@@ -964,12 +964,13 @@ function setVpsVisible(v) {
 moveLogBtns.forEach((b) => b.addEventListener('click', () => setVpsVisible(!vpsVisible)));
 
 // ---------------- controls ----------------
+// The buttons are never visually disabled while an operation is busy: the
+// runBusy guard silently ignores clicks/keys during an animation, so dimming
+// them only made the panel flicker on every quick face turn. The Step
+// buttons still reflect their cursor state (nothing to step back/forward).
 function updateControls() {
-  btnStepBack.disabled = busy || cursor === 0;
-  btnStepFwd.disabled = busy || cursor >= moveLog.length;
-  btnScramble.disabled = busy;
-  btnSolve.disabled = busy;
-  btnReset.disabled = busy;
+  btnStepBack.disabled = cursor === 0;
+  btnStepFwd.disabled = cursor >= moveLog.length;
 }
 
 async function runBusy(fn, busyStatus) {
