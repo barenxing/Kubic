@@ -260,7 +260,7 @@
   <div id="middleRow" class="flex-1 flex min-h-0">
 
     <!-- left panel: control drawer + "Control Panel" tab -->
-    <div id="leftPanel" class="shrink-0 flex items-center pl-0">
+    <div id="leftPanel" class="shrink-0 flex items-center pl-0 relative z-10">
       <div id="drawer" class="w-[192px] max-h-[calc(100%-16px)] overflow-y-auto bg-[rgba(15,18,26,0.82)] backdrop-blur-[14px] border border-white/[0.08] border-l-0 rounded-r-[14px] p-[10px] flex flex-col gap-2 text-[#e7eaf2]">
 
         <!-- Section 1: face keys -->
@@ -1399,14 +1399,30 @@ function applyLayout() {
 window.addEventListener('resize', applyLayout);
 
 function resizeRenderer() {
+  // Full-bleed strip: the canvas extends left by exactly the drawer-tab width so
+  // the scene shows in the tab column above/below the tab button (the cube is no
+  // longer cut at a straight line at the viewport edge). A camera view offset
+  // keeps the principal window — the region the cube stays centered in, exactly
+  // as before — so the desktop composition is unchanged.
+  const ext = drawerTab.offsetWidth;
+  viewportEl.style.marginLeft = ext ? '-' + ext + 'px' : '0px';
   const w = viewportEl.clientWidth, h = viewportEl.clientHeight;
   if (!w || !h) return;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(w, h);
   camera.aspect = w / h;
+  // offsetX = -ext/2 shifts the frustum right by half the extension: the cube
+  // stays centered over the original viewport region at the exact old pixel
+  // scale (no distortion), while the extra strip renders the scene overflow.
+  camera.setViewOffset(w, h, -ext / 2, 0, w, h);
   camera.updateProjectionMatrix();
+  // keep hint/toast centered over the principal window (excluding the strip)
+  const cx = (ext + w) / 2;
+  hintPanel.style.left = cx + 'px';
+  toastEl.style.left = cx + 'px';
 }
 new ResizeObserver(resizeRenderer).observe(viewportEl);
+new ResizeObserver(resizeRenderer).observe(drawerTab); // tab width can change (fonts, zoom)
 
 // ---------------- boot ----------------
 buildCubeFromFacelets(stateStr);

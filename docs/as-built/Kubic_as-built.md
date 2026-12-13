@@ -34,7 +34,7 @@ Three.js usage:
    - **`#middleRow`** — flex row: left panel | 3D viewport | right panel.
      - **`#leftPanel` / `#drawer`** (192px wide) — control drawer with two sections (§5) and a low-height tab strip (`#drawerTabStrip`).
      - **`#drawerTab`** — toggle button with three arrow glyphs (▶ when closed, ◀ when open).
-     - **`#viewport3d`** — Three.js canvas host + hint toaster (`#hintPanel`) + toast (`#toast`).
+     - **`#viewport3d`** — Three.js canvas host + hint toaster (`#hintPanel`) + toast (`#toast`). The canvas extends left by the drawer-tab width (see §Renderer sizing) so the scene shows in the tab column above/below `#drawerTab`; `#leftPanel` renders above it (`relative z-10`).
      - **`#rightPanel`** — vertical move-log card (shown only when the footer is hidden).
    - **`#footer`** — horizontal move log (shown only when viewport height ≥ 650px).
    - **`#helpOverlay`** — keyboard-shortcuts modal (opened by `?`/`H` or the Help button).
@@ -82,7 +82,9 @@ No local runtime assets; `package.json` only pins `cubejs` for the Node-side tes
 - Arrow glyphs stay in sync with drawer state (`syncDrawerTab()`).
 
 ### Renderer sizing
-- A `ResizeObserver` on `#viewport3d` calls `resizeRenderer()`: sets pixel ratio (capped at 2), resizes the renderer to the viewport element, updates camera aspect.
+- `ResizeObserver`s on `#viewport3d` and `#drawerTab` (its width can change) call `resizeRenderer()`: sets pixel ratio (capped at 2), resizes the renderer to the viewport element, updates camera aspect.
+- **Tab-width strip:** the canvas extends left by exactly `#drawerTab`'s width (negative `margin-left` on `#viewport3d`), so on narrow viewports the cube overflow shows in the tab column above/below the tab button instead of flat background.
+- **Composition-preserving view offset:** `camera.setViewOffset(w, h, -ext/2, 0, w, h)` keeps the cube centered over the original viewport region at the exact old pixel scale (verified sub-pixel-identical to pre-strip renders); hint/toast are offset-compensated to stay centered over that region.
 
 ---
 
