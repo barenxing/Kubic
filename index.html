@@ -1042,7 +1042,8 @@ async function seekTo(target) {
 
 async function doScramble() {
   await runBusy(async () => {
-    closeDrawer(); // closes on start and stays closed after the animation ends
+    // narrow viewports only: wide (>= 650px) keeps the drawer in whatever state it is in
+    if (window.innerWidth < DRAWER_NARROW_W) closeDrawer();
     const tokens = CORE.genScramble();
     moveLog = tokens;       // log cleared & fully repopulated BEFORE animation
     cursor = 0;
@@ -1056,7 +1057,8 @@ async function doScramble() {
 
 async function doSolve() {
   await runBusy(async () => {
-    closeDrawer(); // closes on start and stays closed after the animation ends
+    // narrow viewports only: wide (>= 650px) keeps the drawer in whatever state it is in
+    if (window.innerWidth < DRAWER_NARROW_W) closeDrawer();
     const tokens = CORE.solveFacelets(stateStr); // cubejs solver — no reverse solver
     if (tokens.length > MAX_MOVES) {
       showToast('unable to solve within ' + MAX_MOVES + ' steps');
