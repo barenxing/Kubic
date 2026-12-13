@@ -73,7 +73,9 @@ All dependencies (Three.js, cubejs, Tailwind) load from CDN at runtime — nothi
 | `0` | Reset |
 | `←` / `→` | Step backward / forward |
 | `C` | Toggle control drawer |
+| `1` / `2` | Toggle the drawer like `C`; in short viewports also pick the shown panel (same key twice in a row closes it) |
 | `K` | Toggle top banner |
+| `V` | Toggle the debug viewport-size readout |
 | `?` / `H` | Toggle help overlay |
 
 Drag to orbit, scroll to zoom. Press `?` in the app for the full shortcut list.
